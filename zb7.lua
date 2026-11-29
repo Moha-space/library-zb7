@@ -1,11 +1,13 @@
 local ui_options = {
 	main_color = Color3.fromRGB(41, 74, 122),
-	min_size = Vector2.new(400, 300),
+	min_size = Vector2.new(480, 340),
 	toggle_key = Enum.KeyCode.RightShift,
 	can_resize = true,
-	logo = nil,          
+	logo = nil,            
 	sidebar_width = 130,   
-	mobile_button = true,  
+	mobile_button = true, 
+	profile = true,        
+	effects = true,       
 }
 
 do
@@ -1070,6 +1072,166 @@ local function ripple(button, x, y)
 	end)
 end
 
+local theme = {
+	bg = Color3.fromRGB(12, 13, 18),
+	header = Color3.fromRGB(17, 18, 26),
+	panel = Color3.fromRGB(16, 17, 24),
+	folder = Color3.fromRGB(20, 22, 31),
+	element = Color3.fromRGB(24, 26, 37),
+	element_hover = Color3.fromRGB(33, 36, 51),
+	off = Color3.fromRGB(46, 49, 68),
+	stroke = Color3.fromRGB(38, 41, 58),
+	text = Color3.fromRGB(235, 237, 245),
+	subtext = Color3.fromRGB(150, 155, 175),
+}
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props or {}) do
+		o[k] = v
+	end
+	if parent then
+		o.Parent = parent
+	end
+	return o
+end
+
+local function round(obj, px)
+	return make("UICorner", {CornerRadius = UDim.new(0, px or 8)}, obj)
+end
+
+local function circle(obj)
+	return make("UICorner", {CornerRadius = UDim.new(1, 0)}, obj)
+end
+
+local function outline(obj, color, thickness, transparency)
+	return make("UIStroke", {
+		Color = color or theme.stroke,
+		Thickness = thickness or 1,
+		Transparency = transparency or 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, obj)
+end
+
+local function lighten(c, a)
+	return c:Lerp(Color3.new(1, 1, 1), a)
+end
+
+local function darken(c, a)
+	return c:Lerp(Color3.new(0, 0, 0), a)
+end
+
+do -- Modern look: restyle the prefabs (colours, corners, strokes, sizes)
+	-- window
+	window.Image = ""
+	window.BackgroundTransparency = 0
+	window.BackgroundColor3 = theme.bg
+	round(window, 10)
+	local border = outline(window, theme.stroke, 1.5, 0.3)
+	border.Name = "Border"
+
+	-- title bar (46px): dark bar, flat bottom, glowing accent line, effects layer
+	bar.Position = UDim2.new(0, 0, 0, 0)
+	bar.Size = UDim2.new(1, 0, 0, 46)
+	bar.BackgroundColor3 = theme.header
+	round(bar, 10)
+	base.Visible = false
+	top.Visible = false
+	make("Frame", {Name = "Filler", BackgroundColor3 = theme.header, BorderSizePixel = 0,
+		Position = UDim2.new(0, 0, 1, -12), Size = UDim2.new(1, 0, 0, 12)}, bar)
+	local line = make("Frame", {Name = "Line", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+		Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), ZIndex = 2}, bar)
+	make("UIGradient", {Name = "G", Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.2),
+		NumberSequenceKeypoint.new(0.85, 0.2), NumberSequenceKeypoint.new(1, 1)})}, line)
+	make("Frame", {Name = "FX", BackgroundTransparency = 1, ClipsDescendants = true,
+		Size = UDim2.new(1, 0, 1, 0), ZIndex = 2}, bar)
+
+	toggle.Position = UDim2.new(1, -38, 0.5, -13)
+	toggle.Size = UDim2.new(0, 26, 0, 26)
+	toggle.ZIndex = 8
+	toggle.BackgroundTransparency = 0.9
+	toggle.ImageColor3 = theme.subtext
+	round(toggle, 7)
+
+	titleLabel.Position = UDim2.new(0, 14, 0, 0)
+	titleLabel.Size = UDim2.new(0, 120, 0, 46)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 17
+	titleLabel.ZIndex = 5
+
+	local logo = window:FindFirstChild("Logo")
+	logo.Position = UDim2.new(0, 12, 0, 9)
+	logo.Size = UDim2.new(0, 28, 0, 28)
+	logo.ZIndex = 5
+	local ring = outline(logo, theme.stroke, 1.5, 0)
+	ring.Name = "Ring"
+	window:FindFirstChild("DragArea").Size = UDim2.new(1, -48, 0, 46)
+
+	-- sidebar
+	tabSelection.Image = ""
+	tabSelection.BackgroundTransparency = 0
+	tabSelection.BackgroundColor3 = theme.panel
+	tabSelection.ZIndex = 2
+	round(tabSelection, 8)
+	outline(tabSelection, theme.stroke, 1, 0)
+	frame.Visible = false
+	tabButtons.ZIndex = 3
+	tabButtons.Size = UDim2.new(1, 0, 1, -54)
+
+	local profile = make("Frame", {Name = "Profile", BackgroundColor3 = theme.element, BorderSizePixel = 0,
+		Position = UDim2.new(0, 6, 1, -50), Size = UDim2.new(1, -12, 0, 44), ZIndex = 3}, tabSelection)
+	round(profile, 8)
+	outline(profile, theme.stroke, 1, 0)
+	local avatar = make("ImageLabel", {Name = "Avatar", BackgroundColor3 = theme.off, BorderSizePixel = 0,
+		Position = UDim2.new(0, 7, 0.5, -15), Size = UDim2.new(0, 30, 0, 30), ZIndex = 4,
+		Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(p and p.UserId or 1) .. "&w=150&h=150"}, profile)
+	circle(avatar)
+	make("TextLabel", {Name = "DisplayName", BackgroundTransparency = 1, Position = UDim2.new(0, 44, 0, 6),
+		Size = UDim2.new(1, -50, 0, 16), Font = Enum.Font.GothamBold, Text = tostring(p and p.DisplayName or "Player"),
+		TextColor3 = theme.text, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4}, profile)
+	make("TextLabel", {Name = "UserName", BackgroundTransparency = 1, Position = UDim2.new(0, 44, 0, 22),
+		Size = UDim2.new(1, -50, 0, 14), Font = Enum.Font.GothamMedium, Text = "@" .. tostring(p and p.Name or "player"),
+		TextColor3 = theme.subtext, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4}, profile)
+
+	-- content card (tab title + page area)
+	local content = make("Frame", {Name = "ContentBG", BackgroundColor3 = theme.panel, BorderSizePixel = 0,
+		Position = UDim2.new(0, 152, 0, 54), Size = UDim2.new(1, -160, 1, -64), ZIndex = 2}, window)
+	round(content, 8)
+	outline(content, theme.stroke, 1, 0)
+	make("TextLabel", {Name = "TabTitle", BackgroundTransparency = 1, Position = UDim2.new(0, 16, 0, 8),
+		Size = UDim2.new(1, -32, 0, 24), Font = Enum.Font.GothamBold, Text = "", TextColor3 = theme.text,
+		TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3}, content)
+	make("Frame", {Name = "TitleLine", BackgroundColor3 = theme.stroke, BorderSizePixel = 0,
+		Position = UDim2.new(0, 14, 0, 38), Size = UDim2.new(1, -28, 0, 1), ZIndex = 3}, content)
+	tabs.ZIndex = 3
+
+	-- pages
+	tab.ZIndex = 4
+	tab.ScrollBarThickness = 3
+	tab.ScrollBarImageColor3 = Color3.fromRGB(80, 86, 112)
+	uiListLayout2.Padding = UDim.new(0, 8)
+	tab:FindFirstChildOfClass("UIPadding").PaddingTop = UDim.new(0, 0)
+	tab:FindFirstChildOfClass("UIPadding").PaddingRight = UDim.new(0, 10)
+
+	-- sidebar tab button: [stripe | (icon) name], accent tinted when selected
+	tabButton.Size = UDim2.new(1, 0, 0, 36)
+	tabButton.ZIndex = 4
+	textButtonRoundify4px_2.Image = ""
+	textButtonRoundify4px_2.BackgroundTransparency = 1
+	textButtonRoundify4px_2.BackgroundColor3 = Color3.new(0.160784, 0.290196, 0.478431)
+	textButtonRoundify4px_2.ZIndex = 4
+	round(textButtonRoundify4px_2, 8)
+	tabButton:FindFirstChild("Stripe").ZIndex = 5
+	tabButton:FindFirstChild("Icon").ZIndex = 5
+	tabButton:FindFirstChild("Label").ZIndex = 5
+
+	-- the two prefabs that keep their own look
+	console.ImageColor3 = Color3.fromRGB(10, 11, 15)
+	colorPicker.ImageColor3 = theme.element
+end
 local mobile_set_logo = function() end
 
 do -- Floating open / close button for touch devices (no keyboard = no toggle key)
@@ -1181,6 +1343,7 @@ end
 
 function library:AddWindow(title, options)
 	windows = windows + 1
+	local my_index = windows
 	local dropdown_open = false
 	title = tostring(title or "New Window")
 	options = (typeof(options) == "table") and options or ui_options
@@ -1199,56 +1362,75 @@ function library:AddWindow(title, options)
 	local start_w = math.min(options.min_size.X, math.max(vp.X - 40, 260))
 	local start_h = math.min(options.min_size.Y, math.max(vp.Y - 80, 200))
 	Window.Size = UDim2.new(0, start_w, 0, start_h)
-	Window.ZIndex = Window.ZIndex + (windows * 10)
+	Window.ZIndex = Window.ZIndex + (my_index * 10)
 
-	local accent_objects = {}
+	local accent_fns = {}
+	local last_accent = options.main_color
 
-	do -- Altering Window Color
-		local Title = Window:FindFirstChild("Title")
-		local Bar = Window:FindFirstChild("Bar")
-		local Base = Bar:FindFirstChild("Base")
-		local Top = Bar:FindFirstChild("Top")
-		local SplitFrame = Window:FindFirstChild("TabSelection"):FindFirstChild("Frame")
-		local Toggle = Bar:FindFirstChild("Toggle")
-
-		spawn(function()
-			while true do
-				Bar.BackgroundColor3 = options.main_color
-				Base.BackgroundColor3 = options.main_color
-				Base.ImageColor3 = options.main_color
-				Top.ImageColor3 = options.main_color
-				SplitFrame.BackgroundColor3 = options.main_color
-				for _, o in ipairs(accent_objects) do
-					if o.Parent then
-						o.BackgroundColor3 = options.main_color
-					end
-				end
-
-				RS.Heartbeat:Wait()
-			end
-		end)
-
+	local function on_accent(fn)
+		table.insert(accent_fns, fn)
+		fn(options.main_color)
 	end
 
+	do -- window chrome follows options.main_color
+		local Bar = Window:FindFirstChild("Bar")
+		local Line = Bar:FindFirstChild("Line")
+		local Border = Window:FindFirstChild("Border")
+		local Ring = Window:FindFirstChild("Logo"):FindFirstChild("Ring")
+		on_accent(function(c)
+			Line:FindFirstChild("G").Color = ColorSequence.new(c)
+			Border.Color = darken(c, 0.1)
+			Ring.Color = c
+		end)
+
+		local conn
+		conn = RS.Heartbeat:Connect(function()
+			if not Window.Parent then
+				conn:Disconnect()
+				return
+			end
+			local c = options.main_color
+			if c ~= last_accent then
+				last_accent = c
+				for _, fn in ipairs(accent_fns) do
+					fn(c)
+				end
+			end
+		end)
+	end
 	local Resizer = Window:WaitForChild("Resizer")
 	local window_data = {}
-	local my_index = windows
 
 	local Title = Window:FindFirstChild("Title")
 	local Logo = Window:FindFirstChild("Logo")
 	local DragArea = Window:FindFirstChild("DragArea")
 	local touch_device = UIS.TouchEnabled
 
-	do -- Layout: tab sidebar on the left, scrollable content on the right
+	local layout_header = function() end
+
+	do -- Layout: header on top, tab sidebar on the left, content card on the right
 		local SW = tonumber(options.sidebar_width) or 130
 		if touch_device and not UIS.KeyboardEnabled then
 			SW = math.min(SW, 112)
 		end
-		Window:FindFirstChild("TabSelection").Size = UDim2.new(0, SW, 1, -46)
-		Window:FindFirstChild("Tabs").Position = UDim2.new(0, SW + 22, 0, 34)
-		Window:FindFirstChild("Tabs").Size = UDim2.new(1, -(SW + 30), 1, -46)
-	end
+		local Sidebar = Window:FindFirstChild("TabSelection")
+		Sidebar.Position = UDim2.new(0, 8, 0, 54)
+		Sidebar.Size = UDim2.new(0, SW, 1, -64)
+		local Content = Window:FindFirstChild("ContentBG")
+		Content.Position = UDim2.new(0, SW + 16, 0, 54)
+		Content.Size = UDim2.new(1, -(SW + 24), 1, -64)
+		local Pages = Window:FindFirstChild("Tabs")
+		Pages.Position = UDim2.new(0, SW + 24, 0, 98)
+		Pages.Size = UDim2.new(1, -(SW + 40), 1, -114)
+		if options.profile == false then
+			Sidebar:FindFirstChild("Profile").Visible = false
+			Sidebar:FindFirstChild("TabButtons").Size = UDim2.new(1, 0, 1, 0)
+		end
 
+		function window_data:SetAccent(color)
+			options.main_color = color
+		end
+	end
 	do -- Title bar logo / title
 		local function apply_logo(id)
 			local has = (id ~= nil and id ~= "" and id ~= 0)
@@ -1256,9 +1438,7 @@ function library:AddWindow(title, options)
 				Logo.Image = to_asset(id)
 			end
 			Logo.Visible = has
-			local left = has and 38 or 10
-			Title.Position = UDim2.new(0, left, 0, 3)
-			Title.Size = UDim2.new(1, -(left + 34), 0, 20)
+			layout_header()
 			if my_index == 1 then
 				mobile_set_logo(has and id or nil)
 			end
@@ -1271,9 +1451,196 @@ function library:AddWindow(title, options)
 
 		function window_data:SetTitle(text)
 			Title.Text = tostring(text or "")
+			layout_header()
 		end
 	end
 
+	do -- Header: title layout, FPS / PING chips, particles and electricity
+		local TextService = game:GetService("TextService")
+		local StatsService = game:GetService("Stats")
+		local Bar = Window:FindFirstChild("Bar")
+		local FX = Bar:FindFirstChild("FX")
+
+		local Sep = make("Frame", {Name = "Sep", BackgroundColor3 = theme.stroke, BorderSizePixel = 0,
+			Size = UDim2.new(0, 1, 0, 22), ZIndex = 5}, Window)
+		local Stats = make("Frame", {Name = "Stats", BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 5}, Window)
+		make("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
+			VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, Stats)
+
+		local function chip(name, order)
+			local c = make("Frame", {Name = name, BackgroundColor3 = theme.element, BorderSizePixel = 0,
+				AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 0, 24), LayoutOrder = order, ZIndex = 5}, Stats)
+			round(c, 6)
+			outline(c, theme.stroke, 1, 0)
+			make("UIPadding", {PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9)}, c)
+			make("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
+				VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, c)
+			local dot = make("Frame", {Name = "Dot", BackgroundColor3 = Color3.fromRGB(80, 220, 120), BorderSizePixel = 0,
+				Size = UDim2.new(0, 6, 0, 6), LayoutOrder = 1, ZIndex = 6}, c)
+			circle(dot)
+			local label = make("TextLabel", {Name = "Text", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.new(0, 0, 1, 0), Font = Enum.Font.GothamBold, RichText = true, Text = "",
+				TextColor3 = theme.text, TextSize = 12, LayoutOrder = 2, ZIndex = 6}, c)
+			return dot, label
+		end
+		local fps_dot, fps_label = chip("FPS", 1)
+		local ping_dot, ping_label = chip("PING", 2)
+
+		layout_header = function()
+			local left = Logo.Visible and 52 or 14
+			local ok, size = pcall(function()
+				return TextService:GetTextSize(Title.Text, Title.TextSize, Title.Font, Vector2.new(400, 46))
+			end)
+			local tw = math.min((ok and size.X or 100) + 2, 220)
+			Title.Position = UDim2.new(0, left, 0, 0)
+			Title.Size = UDim2.new(0, tw, 0, 46)
+			Sep.Position = UDim2.new(0, left + tw + 12, 0, 12)
+			Stats.Position = UDim2.new(0, left + tw + 26, 0, 11)
+			Stats.Size = UDim2.new(1, -(left + tw + 26 + 52), 0, 24)
+		end
+		layout_header()
+
+		local good, warn, bad = Color3.fromRGB(80, 220, 120), Color3.fromRGB(245, 190, 60), Color3.fromRGB(240, 85, 85)
+		local function get_ping()
+			local ok, v = pcall(function()
+				return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue()
+			end)
+			if ok and type(v) == "number" then
+				return v
+			end
+			local ok2, v2 = pcall(function()
+				return p:GetNetworkPing() * 2000
+			end)
+			return ok2 and v2 or 0
+		end
+
+		local acc, frames = 0, 0
+		local function update_stats(dt)
+			acc = acc + dt
+			frames = frames + 1
+			if acc >= 0.5 then
+				local fps = math.floor(frames / acc + 0.5)
+				acc, frames = 0, 0
+				fps_label.Text = string.format('<font color="#8E94AD">FPS</font> %d', fps)
+				fps_dot.BackgroundColor3 = (fps >= 55 and good) or (fps >= 30 and warn) or bad
+				local ping = math.floor(get_ping() + 0.5)
+				ping_label.Text = string.format('<font color="#8E94AD">PING</font> %dms', ping)
+				ping_dot.BackgroundColor3 = (ping < 90 and good) or (ping < 170 and warn) or bad
+			end
+		end
+		fps_label.Text = '<font color="#8E94AD">FPS</font> --'
+		ping_label.Text = '<font color="#8E94AD">PING</font> --'
+
+		-- particles + electricity
+		local update_fx = function() end
+		if options.effects ~= false then
+			local particles = {}
+			for i = 1, 16 do
+				local s = math.random(2, 4)
+				local f = make("Frame", {Name = "Particle", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+					Size = UDim2.new(0, s, 0, s), ZIndex = 3}, FX)
+				circle(f)
+				particles[i] = {
+					f = f, x = math.random(), y = math.random() * 46,
+					vx = (math.random() - 0.5) * 0.03, vy = -(4 + math.random() * 10),
+					ph = math.random() * 6.28, sp = 0.8 + math.random() * 1.6, base = 0.55 + math.random() * 0.3,
+				}
+			end
+
+			local N = 9
+			local core, glow = {}, {}
+			for i = 1, N do
+				core[i] = make("Frame", {Name = "Bolt", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(0, 0, 0, 2), Visible = false, ZIndex = 4}, FX)
+				glow[i] = make("Frame", {Name = "BoltGlow", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(0, 0, 0, 6), Visible = false, ZIndex = 3}, FX)
+			end
+
+			on_accent(function(c)
+				for _, pt in ipairs(particles) do
+					pt.f.BackgroundColor3 = lighten(c, 0.35)
+				end
+				for i = 1, N do
+					core[i].BackgroundColor3 = lighten(c, 0.8)
+					glow[i].BackgroundColor3 = lighten(c, 0.1)
+				end
+			end)
+
+			local bolt_life, bolt_total = 0, 0.28
+			local next_strike = 1 + math.random() * 1.5
+
+			local function strike()
+				local w = math.max(FX.AbsoluteSize.X, 240)
+				local dir = (math.random() < 0.5) and -1 or 1
+				local span = math.random(90, 220)
+				local x0 = math.random(math.floor(w * 0.15), math.floor(w * 0.85))
+				local y0 = math.random(10, 36)
+				local px, py = x0, y0
+				for i = 1, N do
+					local nx = math.clamp(x0 + dir * span * i / N, 0, w)
+					local ny = y0 + math.random(-10, 10)
+					local dx, dy = nx - px, ny - py
+					local len = math.sqrt(dx * dx + dy * dy)
+					local ang = math.deg(math.atan2(dy, dx))
+					for _, set in ipairs({{core[i], 2}, {glow[i], 6}}) do
+						local f = set[1]
+						f.Position = UDim2.new(0, (px + nx) / 2, 0, (py + ny) / 2)
+						f.Size = UDim2.new(0, len + 1, 0, set[2])
+						f.Rotation = ang
+						f.Visible = true
+					end
+					px, py = nx, ny
+				end
+				bolt_life = bolt_total
+			end
+
+			update_fx = function(dt)
+				local t = os.clock()
+				for _, pt in ipairs(particles) do
+					pt.x = pt.x + pt.vx * dt
+					pt.y = pt.y + pt.vy * dt
+					if pt.y < -4 then
+						pt.y = 50
+						pt.x = math.random()
+					end
+					if pt.x < 0 then pt.x = 1 elseif pt.x > 1 then pt.x = 0 end
+					pt.f.Position = UDim2.new(pt.x, 0, 0, pt.y)
+					pt.f.BackgroundTransparency = math.clamp(pt.base + math.sin(t * pt.sp + pt.ph) * 0.2, 0, 1)
+				end
+
+				if bolt_life > 0 then
+					bolt_life = bolt_life - dt
+					local a = math.max(bolt_life, 0) / bolt_total
+					local flick = 0.6 + math.random() * 0.4
+					for i = 1, N do
+						core[i].BackgroundTransparency = 1 - a * flick
+						glow[i].BackgroundTransparency = 1 - 0.55 * a * flick
+						if bolt_life <= 0 then
+							core[i].Visible = false
+							glow[i].Visible = false
+						end
+					end
+				else
+					next_strike = next_strike - dt
+					if next_strike <= 0 then
+						strike()
+						next_strike = (math.random() < 0.25) and 0.12 or (1.4 + math.random() * 2.2)
+					end
+				end
+			end
+		end
+
+		local conn
+		conn = RS.Heartbeat:Connect(function(dt)
+			if not Window.Parent then
+				conn:Disconnect()
+				return
+			end
+			if not root.Enabled then return end
+			update_stats(dt)
+			update_fx(dt)
+		end)
+	end
 	do -- Drag the window by its title bar (mouse + touch)
 		local dragging, drag_touch, start_input, start_pos = false, nil, nil, nil
 
@@ -1375,8 +1742,8 @@ function library:AddWindow(title, options)
 
 					oldy = Window.AbsoluteSize.Y
 					Resize(open_close, {Rotation = 0}, options.tween_time)
-					Resize(Window, {Size = UDim2.new(0, Window.AbsoluteSize.X, 0, 26)}, options.tween_time)
-					open_close.Parent:FindFirstChild("Base").Transparency = 1
+					Resize(Window, {Size = UDim2.new(0, Window.AbsoluteSize.X, 0, 46)}, options.tween_time)
+					open_close.Parent:FindFirstChild("Filler").Visible = false
 
 				else
 					-- Open
@@ -1389,7 +1756,7 @@ function library:AddWindow(title, options)
 
 					Resize(open_close, {Rotation = 90}, options.tween_time)
 					Resize(Window, {Size = UDim2.new(0, Window.AbsoluteSize.X, 0, oldy)}, options.tween_time)
-					open_close.Parent:FindFirstChild("Base").Transparency = 0
+					open_close.Parent:FindFirstChild("Filler").Visible = true
 
 				end
 
@@ -1431,18 +1798,21 @@ function library:AddWindow(title, options)
 					btn_label.Size = UDim2.new(1, -40, 1, 0)
 				end
 
-				new_button.ZIndex = new_button.ZIndex + (windows * 10)
+				new_button.ZIndex = new_button.ZIndex + (my_index * 10)
 				for _, d in ipairs(new_button:GetDescendants()) do
 					if d:IsA("GuiObject") then
-						d.ZIndex = d.ZIndex + (windows * 10)
+						d.ZIndex = d.ZIndex + (my_index * 10)
 					end
 				end
-				table.insert(accent_objects, btn_stripe)
+				on_accent(function(c)
+				btn_bg.BackgroundColor3 = c
+				btn_stripe.BackgroundColor3 = lighten(c, 0.15)
+			end)
 
 				-- Scrollable content page
 				local new_tab = prefabs:FindFirstChild("Tab"):Clone()
 				new_tab.Parent = tabs
-				new_tab.ZIndex = new_tab.ZIndex + (windows * 10)
+				new_tab.ZIndex = new_tab.ZIndex + (my_index * 10)
 
 				do -- keep the scroll canvas fitted to the content (open dropdowns add extra room)
 					local layout = new_tab:FindFirstChildOfClass("UIListLayout")
@@ -1458,7 +1828,7 @@ function library:AddWindow(title, options)
 				local function set_selected(state)
 					local fade = options.tween_time * 1.5
 					local c = state and Color3.fromRGB(240, 240, 245) or Color3.fromRGB(160, 162, 168)
-					Resize(btn_bg, {ImageTransparency = state and 0 or 1}, fade)
+					Resize(btn_bg, {BackgroundTransparency = state and 0.82 or 1}, fade)
 					Resize(btn_label, {TextColor3 = c}, fade)
 					Resize(btn_icon, {ImageColor3 = c}, fade)
 					Resize(btn_stripe, {Size = UDim2.new(0, 3, state and 0.6 or 0, 0), BackgroundTransparency = state and 0 or 1}, fade)
@@ -1466,12 +1836,12 @@ function library:AddWindow(title, options)
 
 				new_button.MouseEnter:Connect(function()
 					if not selected then
-						Resize(btn_bg, {ImageTransparency = 0.6}, 0.1)
+						Resize(btn_bg, {BackgroundTransparency = 0.92}, 0.1)
 					end
 				end)
 				new_button.MouseLeave:Connect(function()
 					if not selected then
-						Resize(btn_bg, {ImageTransparency = 1}, 0.1)
+						Resize(btn_bg, {BackgroundTransparency = 1}, 0.1)
 					end
 				end)
 
@@ -1492,6 +1862,7 @@ function library:AddWindow(title, options)
 						v.Visible = false
 					end
 					entry.set(true)
+					Window:FindFirstChild("ContentBG"):FindFirstChild("TabTitle").Text = tab_name
 					new_tab.Visible = true
 				end
 
@@ -1508,39 +1879,66 @@ function library:AddWindow(title, options)
 				end
 				do -- Tab Elements
 
+					local function finish(obj)
+						obj.ZIndex = obj.ZIndex + (my_index * 10)
+						for _, d in ipairs(obj:GetDescendants()) do
+							if d:IsA("GuiObject") then
+								d.ZIndex = d.ZIndex + (my_index * 10)
+							end
+						end
+						return obj
+					end
+
+					local function accent_ref()
+						local r = {c = options.main_color}
+						on_accent(function(c)
+							r.c = c
+						end)
+						return r
+					end
+
+					local function title_label(parent, text, width_offset)
+						return make("TextLabel", {Name = "Title", BackgroundTransparency = 1, Position = UDim2.new(0, 14, 0, 0),
+							Size = UDim2.new(1, -(width_offset or 28), 1, 0), Font = Enum.Font.GothamMedium, Text = text,
+							TextColor3 = theme.text, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
+							TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7}, parent)
+					end
+
+					local open_dropdown_close = nil
+
 					function tab_data:AddLabel(label_text) -- [Label]
 						label_text = tostring(label_text or "New Label")
 
-						local label = prefabs:FindFirstChild("Label"):Clone()
-
+						local label = make("TextLabel", {BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y,
+							Size = UDim2.new(1, 0, 0, 20), Font = Enum.Font.GothamMedium, Text = label_text, TextColor3 = theme.text,
+							TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5})
+						make("UIPadding", {PaddingLeft = UDim.new(0, 4)}, label)
 						label.Parent = new_tab
-						label.Text = label_text
-						label.Size = UDim2.new(0, gNameLen(label), 0, 20)
-						label.ZIndex = label.ZIndex + (windows * 10)
 
-						return label
+						return finish(label)
 					end
 
 					function tab_data:AddButton(button_text, callback) -- [Button]
 						button_text = tostring(button_text or "New Button")
-						callback = typeof(callback) == "function" and callback or function()end
+						callback = typeof(callback) == "function" and callback or function() end
 
-						local button = prefabs:FindFirstChild("Button"):Clone()
-
-						button.Parent = new_tab
-						button.Text = button_text
-						button.Size = UDim2.new(0, gNameLen(button), 0, 20)
-						button.ZIndex = button.ZIndex + (windows * 10)
-						button:GetChildren()[1].ZIndex = button:GetChildren()[1].ZIndex + (windows * 10)
-
-						spawn(function()
-							while true do
-								if button and button:GetChildren()[1] then
-									button:GetChildren()[1].ImageColor3 = options.main_color
-								end
-								RS.Heartbeat:Wait()
-							end
+						local button = make("TextButton", {AutoButtonColor = false, BackgroundColor3 = Color3.new(1, 1, 1),
+							BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 34), Font = Enum.Font.GothamBold,
+							Text = button_text, TextColor3 = Color3.new(1, 1, 1), TextSize = 14, ZIndex = 5})
+						round(button, 8)
+						local grad = make("UIGradient", {Rotation = 90}, button)
+						local edge = outline(button, Color3.new(1, 1, 1), 1, 0.75)
+						on_accent(function(c)
+							grad.Color = ColorSequence.new(lighten(c, 0.12), darken(c, 0.3))
+							edge.Color = lighten(c, 0.45)
 						end)
+						button.MouseEnter:Connect(function()
+							Resize(edge, {Transparency = 0.15}, 0.12)
+						end)
+						button.MouseLeave:Connect(function()
+							Resize(edge, {Transparency = 0.75}, 0.12)
+						end)
+						button.Parent = new_tab
 
 						button.Activated:Connect(function()
 							local pt = gMouse()
@@ -1548,65 +1946,85 @@ function library:AddWindow(title, options)
 							pcall(callback)
 						end)
 
-						return button
+						return finish(button)
 					end
 
 					function tab_data:AddSwitch(switch_text, callback) -- [Switch]
 						local switch_data = {}
 
 						switch_text = tostring(switch_text or "New Switch")
-						callback = typeof(callback) == "function" and callback or function()end
+						callback = typeof(callback) == "function" and callback or function() end
 
-						local switch = prefabs:FindFirstChild("Switch"):Clone()
-
+						local switch = make("TextButton", {AutoButtonColor = false, BackgroundColor3 = theme.element, BorderSizePixel = 0,
+							Size = UDim2.new(1, 0, 0, 38), Text = "", ZIndex = 5})
+						round(switch, 8)
+						outline(switch, theme.stroke, 1, 0)
+						title_label(switch, switch_text, 76)
+						local track = make("Frame", {Name = "Track", AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = theme.off,
+							BorderSizePixel = 0, Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0, 42, 0, 22), ZIndex = 6}, switch)
+						circle(track)
+						local knob = make("Frame", {Name = "Knob", AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Color3.new(1, 1, 1),
+							BorderSizePixel = 0, Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.new(0, 16, 0, 16), ZIndex = 7}, track)
+						circle(knob)
 						switch.Parent = new_tab
-						switch:FindFirstChild("Title").Text = switch_text
 
-						switch:FindFirstChild("Title").ZIndex = switch:FindFirstChild("Title").ZIndex + (windows * 10)
-						switch.ZIndex = switch.ZIndex + (windows * 10)
-						switch:GetChildren()[1].ZIndex = switch:GetChildren()[1].ZIndex + (windows * 10)
-
-						spawn(function()
-							while true do
-								if switch and switch:GetChildren()[1] then
-									switch:GetChildren()[1].ImageColor3 = options.main_color
-								end
-								RS.Heartbeat:Wait()
-							end
+						local acc = accent_ref()
+						local toggled = false
+						local function render(animate)
+							local t = animate and options.tween_time * 1.5 or 0
+							Resize(track, {BackgroundColor3 = toggled and acc.c or theme.off}, t)
+							Resize(knob, {Position = toggled and UDim2.new(0, 23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)}, t)
+						end
+						on_accent(function()
+							render(false)
 						end)
 
-						local toggled = false
+						switch.MouseEnter:Connect(function()
+							Resize(switch, {BackgroundColor3 = theme.element_hover}, 0.1)
+						end)
+						switch.MouseLeave:Connect(function()
+							Resize(switch, {BackgroundColor3 = theme.element}, 0.1)
+						end)
+
 						switch.Activated:Connect(function()
 							toggled = not toggled
-							switch.Text = toggled and utf8.char(10003) or ""
+							render(true)
 							pcall(callback, toggled)
 						end)
 
 						function switch_data:Set(bool)
 							toggled = (typeof(bool) == "boolean") and bool or false
-							switch.Text = toggled and utf8.char(10003) or ""
-							pcall(callback,toggled)
+							render(true)
+							pcall(callback, toggled)
 						end
 
-						return switch_data, switch
+						return switch_data, finish(switch)
 					end
 
 					function tab_data:AddTextBox(textbox_text, callback, textbox_options)
 						textbox_text = tostring(textbox_text or "New TextBox")
-						callback = typeof(callback) == "function" and callback or function()end
+						callback = typeof(callback) == "function" and callback or function() end
 						textbox_options = typeof(textbox_options) == "table" and textbox_options or {["clear"] = true}
 						textbox_options = {
 							["clear"] = ((textbox_options.clear) == true)
 						}
 
-						local textbox = prefabs:FindFirstChild("TextBox"):Clone()
-
+						local textbox = make("TextBox", {BackgroundColor3 = theme.element, BorderSizePixel = 0, ClearTextOnFocus = false,
+							Size = UDim2.new(1, 0, 0, 36), Font = Enum.Font.GothamMedium, PlaceholderText = textbox_text,
+							PlaceholderColor3 = Color3.fromRGB(110, 115, 135), Text = "", TextColor3 = theme.text, TextSize = 14,
+							TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5})
+						round(textbox, 8)
+						local edge = outline(textbox, theme.stroke, 1, 0)
+						make("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, textbox)
 						textbox.Parent = new_tab
-						textbox.PlaceholderText = textbox_text
-						textbox.ZIndex = textbox.ZIndex + (windows * 10)
-						textbox:GetChildren()[1].ZIndex = textbox:GetChildren()[1].ZIndex + (windows * 10)
+
+						local acc = accent_ref()
+						textbox.Focused:Connect(function()
+							Resize(edge, {Color = acc.c}, 0.12)
+						end)
 
 						textbox.FocusLost:Connect(function(ep)
+							Resize(edge, {Color = theme.stroke}, 0.12)
 							if ep then
 								if #textbox.Text > 0 then
 									pcall(callback, textbox.Text)
@@ -1617,61 +2035,90 @@ function library:AddWindow(title, options)
 							end
 						end)
 
-						return textbox
+						return finish(textbox)
 					end
 
 					function tab_data:AddSlider(slider_text, callback, slider_options)
 						local slider_data = {}
 
 						slider_text = tostring(slider_text or "New Slider")
-						callback = typeof(callback) == "function" and callback or function()end
+						callback = typeof(callback) == "function" and callback or function() end
 						slider_options = typeof(slider_options) == "table" and slider_options or {}
 						slider_options = {
 							["min"] = slider_options.min or 0,
 							["max"] = slider_options.max or 100,
 							["readonly"] = slider_options.readonly or false,
+							["decimals"] = slider_options.decimals or 0,
 						}
 
-						local slider = prefabs:FindFirstChild("Slider"):Clone()
-
+						local slider = make("Frame", {BackgroundColor3 = theme.element, BorderSizePixel = 0, Active = true,
+							Size = UDim2.new(1, 0, 0, 54), ZIndex = 5})
+						round(slider, 8)
+						outline(slider, theme.stroke, 1, 0)
+						local title = title_label(slider, slider_text, 100)
+						title.Position = UDim2.new(0, 14, 0, 8)
+						title.Size = UDim2.new(1, -100, 0, 18)
+						local value = make("TextLabel", {Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0),
+							Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0, 70, 0, 18), Font = Enum.Font.GothamBold, Text = "",
+							TextColor3 = Color3.new(1, 1, 1), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 7}, slider)
+						local track = make("Frame", {Name = "Track", BackgroundColor3 = theme.off, BorderSizePixel = 0,
+							Position = UDim2.new(0, 14, 0, 37), Size = UDim2.new(1, -28, 0, 6), ZIndex = 6}, slider)
+						circle(track)
+						local fill = make("Frame", {Name = "Fill", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+							Size = UDim2.new(0, 0, 1, 0), ZIndex = 7}, track)
+						circle(fill)
+						local grad = make("UIGradient", {}, fill)
+						local knob = make("Frame", {Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1),
+							BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(0, 14, 0, 14), ZIndex = 8}, track)
+						circle(knob)
+						local ring = outline(knob, Color3.new(1, 1, 1), 2, 0)
 						slider.Parent = new_tab
-						slider.ZIndex = slider.ZIndex + (windows * 10)
 
-						local title = slider:FindFirstChild("Title")
-						local indicator = slider:FindFirstChild("Indicator")
-						local value = slider:FindFirstChild("Value")
-						title.ZIndex = title.ZIndex + (windows * 10)
-						indicator.ZIndex = indicator.ZIndex + (windows * 10)
-						value.ZIndex = value.ZIndex + (windows * 10)
+						on_accent(function(c)
+							grad.Color = ColorSequence.new(darken(c, 0.15), lighten(c, 0.25))
+							value.TextColor3 = lighten(c, 0.4)
+							ring.Color = c
+						end)
 
-						title.Text = slider_text
+						local function fmt(v)
+							if slider_options.decimals > 0 then
+								return string.format("%." .. slider_options.decimals .. "f", v)
+							end
+							return tostring(math.floor(v + 0.5))
+						end
 
-						do -- Slider Math (mouse + touch)
+						local function show(rel, v)
+							Resize(fill, {Size = UDim2.new(rel, 0, 1, 0)}, options.tween_time)
+							Resize(knob, {Position = UDim2.new(rel, 0, 0.5, 0)}, options.tween_time)
+							value.Text = fmt(v)
+						end
+
+						local function apply(rel)
+							rel = math.clamp(rel, 0, 1)
+							local minv, maxv = slider_options.min, slider_options.max
+							local m = 10 ^ slider_options.decimals
+							local v = math.floor((minv + (maxv - minv) * rel) * m + 0.5) / m
+							show(rel, v)
+							pcall(callback, v)
+						end
+
+						do -- mouse + touch dragging
 							local dragging = false
 							local drag_touch = nil
-							slider.Active = true
-
-							local function apply(rel)
-								rel = math.clamp(rel, 0, 1)
-								Resize(indicator, {Size = UDim2.new(rel, 0, 0, 20)}, options.tween_time)
-								local minv, maxv = slider_options.min, slider_options.max
-								local sel_value = math.floor(minv + (maxv - minv) * rel + 0.5)
-								value.Text = tostring(sel_value)
-								pcall(callback, sel_value)
-							end
 
 							local function from_input(input)
-								local w = math.max(slider.AbsoluteSize.X, 1)
-								apply((input.Position.X - slider.AbsolutePosition.X) / w)
+								local w = math.max(track.AbsoluteSize.X, 1)
+								apply((input.Position.X - track.AbsolutePosition.X) / w)
 							end
 
 							slider.InputBegan:Connect(function(input)
-								if slider_options.readonly or dropdown_open then return end
+								if slider_options.readonly then return end
 								local t = input.UserInputType
 								if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 									dragging = true
 									drag_touch = (t == Enum.UserInputType.Touch) and input or nil
 									new_tab.ScrollingEnabled = false -- don't scroll the page while sliding
+									Resize(knob, {Size = UDim2.new(0, 18, 0, 18)}, 0.1)
 									from_input(input)
 								end
 							end)
@@ -1688,46 +2135,49 @@ function library:AddWindow(title, options)
 									dragging = false
 									drag_touch = nil
 									new_tab.ScrollingEnabled = true
+									Resize(knob, {Size = UDim2.new(0, 14, 0, 14)}, 0.1)
 								end
 							end)
-
-							-- Set takes a real value between min and max
-							function slider_data:Set(new_value)
-								local minv, maxv = slider_options.min, slider_options.max
-								new_value = math.clamp(tonumber(new_value) or minv, minv, maxv)
-								local rel = (maxv > minv) and ((new_value - minv) / (maxv - minv)) or 0
-								Resize(indicator, {Size = UDim2.new(rel, 0, 0, 20)}, options.tween_time)
-								local sel_value = math.floor(new_value + 0.5)
-								value.Text = tostring(sel_value)
-								pcall(callback, sel_value)
-							end
-
-							slider_data:Set(slider_options["min"])
 						end
-						return slider_data, slider
+
+						-- Set takes a real value between min and max
+						function slider_data:Set(new_value)
+							local minv, maxv = slider_options.min, slider_options.max
+							new_value = math.clamp(tonumber(new_value) or minv, minv, maxv)
+							local rel = (maxv > minv) and ((new_value - minv) / (maxv - minv)) or 0
+							show(rel, new_value)
+							pcall(callback, tonumber(fmt(new_value)))
+						end
+
+						slider_data:Set(slider_options["min"])
+
+						return slider_data, finish(slider)
 					end
 
 					function tab_data:AddKeybind(keybind_name, callback, keybind_options)
 						local keybind_data = {}
 
 						keybind_name = tostring(keybind_name or "New Keybind")
-						callback = typeof(callback) == "function" and callback or function()end
+						callback = typeof(callback) == "function" and callback or function() end
 						keybind_options = typeof(keybind_options) == "table" and keybind_options or {}
 						keybind_options = {
 							["standard"] = keybind_options.standard or Enum.KeyCode.RightShift,
 						}
 
-						local keybind = prefabs:FindFirstChild("Keybind"):Clone()
-						local input = keybind:FindFirstChild("Input")
-						local title = keybind:FindFirstChild("Title")
-						keybind.ZIndex = keybind.ZIndex + (windows * 10)
-						input.ZIndex = input.ZIndex + (windows * 10)
-						input:GetChildren()[1].ZIndex = input:GetChildren()[1].ZIndex + (windows * 10)
-						title.ZIndex = title.ZIndex + (windows * 10)
-
+						local keybind = make("Frame", {BackgroundColor3 = theme.element, BorderSizePixel = 0,
+							Size = UDim2.new(1, 0, 0, 38), ZIndex = 5})
+						round(keybind, 8)
+						outline(keybind, theme.stroke, 1, 0)
+						title_label(keybind, keybind_name, 112)
+						local input = make("TextButton", {Name = "Input", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
+							BackgroundColor3 = theme.off, BorderSizePixel = 0, Position = UDim2.new(1, -10, 0.5, 0),
+							Size = UDim2.new(0, 86, 0, 24), Font = Enum.Font.GothamBold, Text = "", TextColor3 = theme.text,
+							TextSize = 12, ZIndex = 6}, keybind)
+						round(input, 6)
+						local edge = outline(input, theme.stroke, 1, 0)
 						keybind.Parent = new_tab
-						title.Text = "  " .. keybind_name
-						keybind.Size = UDim2.new(0, gNameLen(title) + 80, 0, 20)
+
+						local acc = accent_ref()
 
 						local shortkeys = { -- thanks to stroketon for helping me out with this
 							RightControl = 'RightCtrl',
@@ -1738,12 +2188,13 @@ function library:AddWindow(title, options)
 							MouseButton2 = "Mouse2"
 						}
 
-						local keybind = keybind_options.standard
+						local current_key = keybind_options.standard
 
 						function keybind_data:SetKeybind(Keybind)
 							local key = shortkeys[Keybind.Name] or Keybind.Name
 							input.Text = key
-							keybind = Keybind
+							current_key = Keybind
+							Resize(edge, {Color = theme.stroke}, 0.12)
 						end
 
 						UIS.InputBegan:Connect(function(a, b)
@@ -1754,8 +2205,8 @@ function library:AddWindow(title, options)
 								end)
 								return
 							end
-							if a.KeyCode == keybind and not b then
-								pcall(callback, keybind)
+							if a.KeyCode == current_key and not b then
+								pcall(callback, current_key)
 							end
 						end)
 
@@ -1764,114 +2215,152 @@ function library:AddWindow(title, options)
 						input.Activated:Connect(function()
 							if checks.binding then return end
 							input.Text = "..."
+							Resize(edge, {Color = acc.c}, 0.12)
 							checks.binding = true
 							local a, b = UIS.InputBegan:Wait()
 							keybind_data:SetKeybind(a.KeyCode)
 						end)
 
-						return keybind_data, keybind
+						return keybind_data, finish(keybind)
 					end
 
 					function tab_data:AddDropdown(dropdown_name, callback)
 						local dropdown_data = {}
+
 						dropdown_name = tostring(dropdown_name or "New Dropdown")
-						callback = typeof(callback) == "function" and callback or function()end
+						callback = typeof(callback) == "function" and callback or function() end
 
-						local dropdown = prefabs:FindFirstChild("Dropdown"):Clone()
-						local box = dropdown:FindFirstChild("Box")
-						local objects = box:FindFirstChild("Objects")
-						local indicator = dropdown:FindFirstChild("Indicator")
-						dropdown.ZIndex = dropdown.ZIndex + (windows * 10)
-						box.ZIndex = box.ZIndex + (windows * 10)
-						objects.ZIndex = objects.ZIndex + (windows * 10)
-						indicator.ZIndex = indicator.ZIndex + (windows * 10)
-						dropdown:GetChildren()[3].ZIndex = dropdown:GetChildren()[3].ZIndex + (windows * 10)
+						local ROW, ITEM = 38, 30
 
+						local dropdown = make("Frame", {BackgroundColor3 = theme.element, BorderSizePixel = 0, ClipsDescendants = true,
+							Size = UDim2.new(1, 0, 0, ROW), ZIndex = 5})
+						round(dropdown, 8)
+						local edge = outline(dropdown, theme.stroke, 1, 0)
+
+						local header = make("TextButton", {Name = "Header", AutoButtonColor = false, BackgroundTransparency = 1,
+							Size = UDim2.new(1, 0, 0, ROW), Text = "", ZIndex = 6}, dropdown)
+						title_label(header, dropdown_name, 28).Size = UDim2.new(0.5, -14, 1, 0)
+						local selected = make("TextLabel", {Name = "Selected", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0),
+							Position = UDim2.new(1, -34, 0, 0), Size = UDim2.new(0.5, -40, 1, 0), Font = Enum.Font.GothamMedium,
+							Text = "Select", TextColor3 = theme.subtext, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right,
+							TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7}, header)
+						local arrow = make("TextLabel", {Name = "Arrow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.new(0, 16, 0, 16), Font = Enum.Font.GothamBold, Text = "v",
+							TextColor3 = theme.subtext, TextSize = 13, ZIndex = 7}, header)
+						local list = make("ScrollingFrame", {Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0,
+							Position = UDim2.new(0, 6, 0, ROW + 2), Size = UDim2.new(1, -12, 0, 0), CanvasSize = UDim2.new(0, 0, 0, 0),
+							AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = theme.off,
+							ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 6}, dropdown)
+						make("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, list)
 						dropdown.Parent = new_tab
-						dropdown.Text = "      " .. dropdown_name
-						box.Size = UDim2.new(1, 0, 0, 0)
 
-						box:GetPropertyChangedSignal("Size"):Connect(function()
-							local h = box.Size.Y.Offset
-							new_tab:SetAttribute("extra_space", h > 0 and (h + 12) or 0)
-							if h > 0 then
-								local bottom = (dropdown.AbsolutePosition.Y - new_tab.AbsolutePosition.Y) + new_tab.CanvasPosition.Y + 25 + h
-								local view = new_tab.AbsoluteSize.Y
-								if bottom > new_tab.CanvasPosition.Y + view then
-									new_tab.CanvasPosition = Vector2.new(0, bottom - view + 6)
-								end
-							end
-						end)
+						local acc = accent_ref()
+						local items = {}
 						local open = false
-						dropdown.Activated:Connect(function()
-							open = not open
+						local chosen = nil
 
-							local len = (#objects:GetChildren() - 1) * 20
-							if #objects:GetChildren() - 1 >= 10 then
-								len = 10 * 20
-								objects.CanvasSize = UDim2.new(0, 0, (#objects:GetChildren() - 1) * 0.1, 0)
+						local function render()
+							local n = #items
+							local h = open and (math.min(n, 5) * (ITEM + 3)) or 0
+							local total = open and (ROW + 8 + h) or ROW
+							local t = options.tween_time * 1.5
+							Resize(dropdown, {Size = UDim2.new(1, 0, 0, total)}, t)
+							Resize(list, {Size = UDim2.new(1, -12, 0, h)}, t)
+							Resize(arrow, {Rotation = open and 180 or 0}, options.tween_time)
+							Resize(edge, {Color = open and acc.c or theme.stroke}, options.tween_time)
+						end
+
+						local function set_open(v)
+							open = v
+							render()
+						end
+
+						header.Activated:Connect(function()
+							if not open and open_dropdown_close and open_dropdown_close ~= set_open then
+								open_dropdown_close(false)
 							end
-
-							if open then -- Open
-								if dropdown_open then return end
-								dropdown_open = true
-								Resize(box, {Size = UDim2.new(1, 0, 0, len)}, options.tween_time)
-								Resize(indicator, {Rotation = 90}, options.tween_time)
-							else -- Close
-								dropdown_open = false
-								Resize(box, {Size = UDim2.new(1, 0, 0, 0)}, options.tween_time)
-								Resize(indicator, {Rotation = -90}, options.tween_time)
-							end
-
+							open_dropdown_close = set_open
+							set_open(not open)
 						end)
+						header.MouseEnter:Connect(function()
+							Resize(dropdown, {BackgroundColor3 = theme.element_hover}, 0.1)
+						end)
+						header.MouseLeave:Connect(function()
+							Resize(dropdown, {BackgroundColor3 = theme.element}, 0.1)
+						end)
+
+						local function paint(object)
+							local is_chosen = (chosen == object)
+							object.TextColor3 = is_chosen and lighten(acc.c, 0.4) or theme.subtext
+							object.Font = is_chosen and Enum.Font.GothamBold or Enum.Font.GothamMedium
+						end
 
 						function dropdown_data:Add(n)
 							local object_data = {}
 							n = tostring(n or "New Object")
 
-local object = prefabs:FindFirstChild("DropdownButton"):Clone()
-
-							object.Parent = objects
-							object.Text = n
-							object.ZIndex = object.ZIndex + (windows * 10)
+							local object = make("TextButton", {AutoButtonColor = false, BackgroundColor3 = theme.element_hover,
+								BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, ITEM), Font = Enum.Font.GothamMedium,
+								Text = n, TextColor3 = theme.subtext, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+								ZIndex = 7, LayoutOrder = #items + 1})
+							round(object, 6)
+							make("UIPadding", {PaddingLeft = UDim.new(0, 10)}, object)
+							object.Parent = list
+							finish(object)
+							table.insert(items, object)
 
 							object.MouseEnter:Connect(function()
-								object.BackgroundColor3 = options.main_color
+								Resize(object, {BackgroundTransparency = 0}, 0.1)
 							end)
 							object.MouseLeave:Connect(function()
-								object.BackgroundColor3 = Color3.fromRGB(33, 34, 36)
+								Resize(object, {BackgroundTransparency = 1}, 0.1)
 							end)
 
-							if open then
-								local len = (#objects:GetChildren() - 1) * 20
-								if #objects:GetChildren() - 1 >= 10 then
-									len = 10 * 20
-									objects.CanvasSize = UDim2.new(0, 0, (#objects:GetChildren() - 1) * 0.1, 0)
-								end
-								Resize(box, {Size = UDim2.new(1, 0, 0, len)}, options.tween_time)
-							end
-
 							object.Activated:Connect(function()
-								if dropdown_open then
-									dropdown.Text = "      [ " .. n .. " ]"
-									dropdown_open = false
-									open = false
-									Resize(box, {Size = UDim2.new(1, 0, 0, 0)}, options.tween_time)
-									Resize(indicator, {Rotation = -90}, options.tween_time)
-									pcall(callback, n)
-								end
+								local old = chosen
+								chosen = object
+								selected.Text = n
+								selected.TextColor3 = theme.text
+								if old then paint(old) end
+								paint(object)
+								set_open(false)
+								pcall(callback, n)
 							end)
 
 							function object_data:Remove()
+								for i, v in ipairs(items) do
+									if v == object then
+										table.remove(items, i)
+										break
+									end
+								end
+								if chosen == object then
+									chosen = nil
+									selected.Text = "Select"
+									selected.TextColor3 = theme.subtext
+								end
 								object:Destroy()
+								if open then render() end
 							end
+
+							if open then render() end
 
 							return object, object_data
 						end
 
-						return dropdown_data, dropdown
-					end
+						function dropdown_data:Clear()
+							for _, v in ipairs(items) do
+								v:Destroy()
+							end
+							items = {}
+							chosen = nil
+							selected.Text = "Select"
+							selected.TextColor3 = theme.subtext
+							if open then render() end
+						end
 
+						return dropdown_data, finish(dropdown)
+					end
 					function tab_data:AddColorPicker(callback)
 						local color_picker_data = {}
 						callback = typeof(callback) == "function" and callback or function()end
@@ -1879,14 +2368,14 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 						local color_picker = prefabs:FindFirstChild("ColorPicker"):Clone()
 
 						color_picker.Parent = new_tab
-						color_picker.ZIndex = color_picker.ZIndex + (windows * 10)
+						color_picker.ZIndex = color_picker.ZIndex + (my_index * 10)
 
 						local palette = color_picker:FindFirstChild("Palette")
 						local sample = color_picker:FindFirstChild("Sample")
 						local saturation = color_picker:FindFirstChild("Saturation")
-						palette.ZIndex = palette.ZIndex + (windows * 10)
-						sample.ZIndex = sample.ZIndex + (windows * 10)
-						saturation.ZIndex = saturation.ZIndex + (windows * 10)
+						palette.ZIndex = palette.ZIndex + (my_index * 10)
+						sample.ZIndex = sample.ZIndex + (my_index * 10)
+						saturation.ZIndex = saturation.ZIndex + (my_index * 10)
 
 						do -- Color Picker Math
 							local h = 0
@@ -1908,8 +2397,8 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 
 							local palette_indicator = palette:FindFirstChild("Indicator")
 							local saturation_indicator = saturation:FindFirstChild("Indicator")
-							palette_indicator.ZIndex = palette_indicator.ZIndex + (windows * 10)
-							saturation_indicator.ZIndex = saturation_indicator.ZIndex + (windows * 10)
+							palette_indicator.ZIndex = palette_indicator.ZIndex + (my_index * 10)
+							saturation_indicator.ZIndex = saturation_indicator.ZIndex + (my_index * 10)
 
 							palette.Active = true
 							saturation.Active = true
@@ -1998,20 +2487,20 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 						local console = prefabs:FindFirstChild("Console"):Clone()
 
 						console.Parent = new_tab
-						console.ZIndex = console.ZIndex + (windows * 10)
+						console.ZIndex = console.ZIndex + (my_index * 10)
 						console.Size = UDim2.new(1, 0, console_options.full and 1 or 0, console_options.y)
 
 						local sf = console:GetChildren()[1]
 						local Source = sf:FindFirstChild("Source")
 						local Lines = sf:FindFirstChild("Lines")
-						Source.ZIndex = Source.ZIndex + (windows * 10)
-						Lines.ZIndex = Lines.ZIndex + (windows * 10)
+						Source.ZIndex = Source.ZIndex + (my_index * 10)
+						Lines.ZIndex = Lines.ZIndex + (my_index * 10)
 
 						Source.TextEditable = not console_options.readonly
 
 						do
 							for i,v in pairs(Source:GetChildren()) do
-								v.ZIndex = v.ZIndex + (windows * 10) + 1
+								v.ZIndex = v.ZIndex + (my_index * 10) + 1
 							end
 						end
 						Source.Comments.ZIndex = Source.Comments.ZIndex + 1
@@ -2295,8 +2784,24 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 					function tab_data:AddHorizontalAlignment()
 						local ha_data = {}
 
-						local ha = prefabs:FindFirstChild("HorizontalAlignment"):Clone()
+						local ha = make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), ZIndex = 5})
+						make("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
+							SortOrder = Enum.SortOrder.LayoutOrder}, ha)
 						ha.Parent = new_tab
+						finish(ha)
+
+						local function rebalance()
+							local kids = {}
+							for _, c in ipairs(ha:GetChildren()) do
+								if c:IsA("GuiObject") then
+									table.insert(kids, c)
+								end
+							end
+							local n = #kids
+							for _, c in ipairs(kids) do
+								c.Size = UDim2.new(1 / n, -(8 * (n - 1)) / n, 0, 34)
+							end
+						end
 
 						function ha_data:AddButton(...)
 							local data, object
@@ -2305,10 +2810,12 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 								data = ret[1]
 								object = ret[2]
 								object.Parent = ha
+								rebalance()
 								return data, object
 							else
 								object = ret[1]
 								object.Parent = ha
+								rebalance()
 								return object
 							end
 						end
@@ -2321,78 +2828,68 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 
 						folder_name = tostring(folder_name or "New Folder")
 
-						local folder = prefabs:FindFirstChild("Folder"):Clone()
-						local button = folder:FindFirstChild("Button")
-						local objects = folder:FindFirstChild("Objects")
-						local toggle = button:FindFirstChild("Toggle")
-						folder.ZIndex = folder.ZIndex + (windows * 10)
-						button.ZIndex = button.ZIndex + (windows * 10)
-						objects.ZIndex = objects.ZIndex + (windows * 10)
-						toggle.ZIndex = toggle.ZIndex + (windows * 10)
-						button:GetChildren()[1].ZIndex = button:GetChildren()[1].ZIndex + (windows * 10)
+						local HEAD = 38
 
+						local folder = make("Frame", {BackgroundColor3 = theme.folder, BorderSizePixel = 0, ClipsDescendants = true,
+							Size = UDim2.new(1, 0, 0, HEAD), ZIndex = 4})
+						round(folder, 8)
+						outline(folder, theme.stroke, 1, 0)
+
+						local button = make("TextButton", {Name = "Button", AutoButtonColor = false, BackgroundTransparency = 1,
+							Size = UDim2.new(1, 0, 0, HEAD), Text = "", ZIndex = 5}, folder)
+						local stripe = make("Frame", {Name = "Stripe", AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Color3.new(1, 1, 1),
+							BorderSizePixel = 0, Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 3, 0, 16), ZIndex = 6}, button)
+						circle(stripe)
+						make("TextLabel", {Name = "Title", BackgroundTransparency = 1, Position = UDim2.new(0, 22, 0, 0),
+							Size = UDim2.new(1, -52, 1, 0), Font = Enum.Font.GothamBold, Text = folder_name, TextColor3 = theme.text,
+							TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6}, button)
+						local toggle = make("TextLabel", {Name = "Toggle", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.new(0, 16, 0, 16), Font = Enum.Font.GothamBold, Text = ">",
+							TextColor3 = theme.subtext, TextSize = 14, ZIndex = 6}, button)
+						local objects = make("Frame", {Name = "Objects", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y,
+							Position = UDim2.new(0, 8, 0, HEAD + 2), Size = UDim2.new(1, -16, 0, 0), ZIndex = 4}, folder)
+						local layout = make("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, objects)
 						folder.Parent = new_tab
-						button.Text = "      " .. folder_name
+						finish(folder)
 
-						spawn(function()
-							while true do
-								if button and button:GetChildren()[1] then
-									button:GetChildren()[1].ImageColor3 = options.main_color
-								end
-								RS.Heartbeat:Wait()
-							end
+						on_accent(function(c)
+							stripe.BackgroundColor3 = c
 						end)
-
-						local function gFolderLen()
-							local n = 25
-							for i,v in pairs(objects:GetChildren()) do
-								if not (v:IsA("UIListLayout")) then
-									n = n + v.AbsoluteSize.Y + 5
-								end
-							end
-							return n
-						end
 
 						local open = false
+						local function refresh()
+							local h = open and (HEAD + 2 + layout.AbsoluteContentSize.Y + 10) or HEAD
+							Resize(folder, {Size = UDim2.new(1, 0, 0, h)}, options.tween_time * 1.5)
+						end
+						layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(refresh)
+
 						button.Activated:Connect(function()
-							if open then -- Close
-								Resize(toggle, {Rotation = 0}, options.tween_time)
-								objects.Visible = false
-							else -- Open
-								Resize(toggle, {Rotation = 90}, options.tween_time)
-								objects.Visible = true
-							end
-
 							open = not open
+							Resize(toggle, {Rotation = open and 90 or 0}, options.tween_time)
+							refresh()
 						end)
 
-						spawn(function()
-							while true do
-								Resize(folder, {Size = UDim2.new(1, 0, 0, (open and gFolderLen() or 20))}, options.tween_time)
-								wait()
-							end
-						end)
-
-						for i,v in pairs(tab_data) do
-							folder_data[i] = function(...)
-								local data, object
-								local ret = {v(...)}
-								if typeof(ret[1]) == "table" then
-									data = ret[1]
-									object = ret[2]
-									object.Parent = objects
-									return data, object
-								else
-									object = ret[1]
-									object.Parent = objects
-									return object
+						for i, v in pairs(tab_data) do
+							if type(i) == "string" and i:sub(1, 3) == "Add" then
+								folder_data[i] = function(...)
+									local data, object
+									local ret = {v(...)}
+									if typeof(ret[1]) == "table" then
+										data = ret[1]
+										object = ret[2]
+										object.Parent = objects
+										return data, object
+									else
+										object = ret[1]
+										object.Parent = objects
+										return object
+									end
 								end
 							end
 						end
 
 						return folder_data, folder
 					end
-
 				end
 
 				return tab_data, new_tab
@@ -2403,7 +2900,7 @@ local object = prefabs:FindFirstChild("DropdownButton"):Clone()
 	do
 		for i, v in pairs(Window:GetDescendants()) do
 			if hasprop(v, "ZIndex") then
-				v.ZIndex = v.ZIndex + (windows * 10)
+				v.ZIndex = v.ZIndex + (my_index * 10)
 			end
 		end
 	end
