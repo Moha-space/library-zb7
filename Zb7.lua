@@ -2952,6 +2952,8 @@ ZB7.Window = function(self: ZB7, propertyTable: {})
 	}, propertyTable or {})
 
 	local Canvas = Add("Frame", { Parent = self._Instance; Name = "Canvas"; BackgroundColor3 = ZB7.Theme.Background; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFO(658, 461); }) :: Frame
+	Window.Size = V2(658, 461)
+	Window.MinSize = V2(430, 300)
 	ZB7.ThemeLink(Canvas, "BackgroundColor3", "Background")
 	local Sidebar = Add("Frame", { Parent = Canvas; Name = "Sidebar"; BackgroundColor3 = ZB7.Theme.Surface; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(0, 75, 1, 0); }) :: Frame
 	ZB7.ThemeLink(Sidebar, "BackgroundColor3", "Surface")
@@ -3119,7 +3121,7 @@ ZB7.Window = function(self: ZB7, propertyTable: {})
 		Add("UICorner", { Parent = Header; BottomLeftRadius = UD(0, 0); BottomRightRadius = UD(0, 0); TopLeftRadius = UD(0, 0); TopRightRadius = UD(0, 5); })
 	Add("UIStroke", { Parent = Header; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
 	Add("UIListLayout", { Parent = SubPages; FillDirection = FD.Horizontal; Padding = UD(0, 10); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
-	Add("UIPadding", { Parent = Header; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); PaddingTop = UD(0, 10); })
+	Add("UIPadding", { Parent = Header; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 34); PaddingTop = UD(0, 10); })
 	Add("UIPadding", { Parent = Search; PaddingLeft = UD(0, 8); PaddingRight = UD(0, 8); })
 	Add("UICorner", { Parent = Search; CornerRadius = UD(0, 5); })
 	Add("UIListLayout", { Parent = Search; FillDirection = FD.Horizontal; Padding = UD(0, 5); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
@@ -3131,8 +3133,141 @@ ZB7.Window = function(self: ZB7, propertyTable: {})
 	Add("UIStroke", { Parent = Footer; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
 	Add("UIPadding", { Parent = Footer; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); PaddingTop = UD(0, 10); })
 	Add("TextLabel", { Parent = Footer; AnchorPoint = V2(0, 0.5); AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UFS(0, 0.5); Size = UFO(0, 13); Text = Window.Title; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; })
-	Add("TextLabel", { Parent = Footer; AnchorPoint = V2(1, 0.5); AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UFS(1, 0.5); Size = UFO(0, 13); Text = Window.Footer; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; })
+	Add("TextLabel", { Parent = Footer; AnchorPoint = V2(1, 0.5); AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UD2(1, -26, 0.5, 0); Size = UFO(0, 13); Text = Window.Footer; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; })
 	BindDrag(Canvas, Header, true, Search)
+	Window.SetSize = function(Width, Height)
+		local Camera = workspace.CurrentCamera
+		local Viewport = Camera and Camera.ViewportSize or V2(1920, 1080)
+		local GuiService = Services:GetService("GuiService")
+		local Inset = GuiService:GetGuiInset()
+		Width = tonumber(Width) or Window.Size.X
+		Height = tonumber(Height) or Window.Size.Y
+		Width = MC(Width, MM(Window.MinSize.X, Viewport.X - 8), Viewport.X - 8)
+		Height = MC(Height, MM(Window.MinSize.Y, Viewport.Y - Inset.Y - 8), Viewport.Y - Inset.Y - 8)
+		Window.Size = V2(MR(Width), MR(Height))
+		Canvas.Size = UFO(Window.Size.X, Window.Size.Y)
+		Canvas.Position = ClampToScreen(Canvas, Canvas.Position)
+	end
+
+	local CloseButton = Add("ImageButton", { Parent = Canvas; Name = "Close"; AnchorPoint = V2(1, 0); AutoButtonColor = false; BackgroundColor3 = ZB7.Theme.SurfaceAlt; BackgroundTransparency = 1; BorderSizePixel = 0; Image = "rbxassetid://76308464050634"; ImageColor3 = RGB(200, 204, 220); ImageTransparency = 0.35; Position = UD2(1, -10, 0, 14); ScaleType = SCL.Fit; Size = UFO(22, 22); ZIndex = 9; }) :: ImageButton
+	Add("UICorner", { Parent = CloseButton; CornerRadius = UD(1, 0); })
+	CloseButton.MouseEnter:Connect(function()
+		Tween(CloseButton, { BackgroundTransparency = 0.55; ImageTransparency = 0.1 }, 0.12)
+	end)
+	CloseButton.MouseLeave:Connect(function()
+		Tween(CloseButton, { BackgroundTransparency = 1; ImageTransparency = 0.35 }, 0.12)
+	end)
+	CloseButton.Activated:Connect(function()
+		ZB7.ToggleMenu(false)
+		ZB7.Notify({ Title = "zb7"; Text = "Menu minimized, tap the bubble to reopen"; Type = "Info"; Duration = 2.5 })
+	end)
+
+	local ResizeGrip = Add("TextButton", { Parent = Canvas; Name = "ResizeGrip"; AnchorPoint = V2(1, 1); AutoButtonColor = false; BackgroundTransparency = 1; BorderSizePixel = 0; Position = UD2(1, -2, 1, -2); Size = UFO(24, 24); Text = ""; ZIndex = 9; }) :: TextButton
+	Add("Frame", { Parent = ResizeGrip; AnchorPoint = V2(0.5, 0.5); BackgroundColor3 = RGB(120, 124, 140); BorderSizePixel = 0; Position = UD2(0.5, -4, 0.5, 4); Rotation = 45; Size = UFO(8, 2); })
+	Add("Frame", { Parent = ResizeGrip; AnchorPoint = V2(0.5, 0.5); BackgroundColor3 = RGB(120, 124, 140); BorderSizePixel = 0; Position = UFS(0.5, 0.5); Rotation = 45; Size = UFO(8, 2); })
+	Add("Frame", { Parent = ResizeGrip; AnchorPoint = V2(0.5, 0.5); BackgroundColor3 = RGB(120, 124, 140); BorderSizePixel = 0; Position = UD2(0.5, 4, 0.5, -4); Rotation = 45; Size = UFO(8, 2); })
+	ResizeGrip.MouseEnter:Connect(function()
+		Tween(ResizeGrip, { BackgroundTransparency = 0.75 }, 0.12)
+	end)
+	ResizeGrip.MouseLeave:Connect(function()
+		Tween(ResizeGrip, { BackgroundTransparency = 1 }, 0.12)
+	end)
+	do
+		local Resizing = false
+		local StartInput: Vector3? = nil
+		local StartSize: Vector2? = nil
+		ResizeGrip.InputBegan:Connect(function(Input)
+			if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			if ZB7.OpenPopup and ZB7.OpenPopup.Close then
+				ZB7.OpenPopup.Close()
+			end
+			Resizing = true
+			StartInput = Input.Position
+			StartSize = Window.Size
+		end)
+		UserInputService.InputChanged:Connect(function(Input)
+			if not Resizing then
+				return
+			end
+			if Input.UserInputType ~= UIT.MouseMovement and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			Window.SetSize(StartSize.X + (Input.Position.X - StartInput.X), StartSize.Y + (Input.Position.Y - StartInput.Y))
+		end)
+		UserInputService.InputEnded:Connect(function(Input)
+			if not Resizing then
+				return
+			end
+			if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			Resizing = false
+			pcall(function() ZB7.SaveLayout() end)
+		end)
+	end
+
+	local Minimizer = Add("TextButton", { Parent = self._Instance; Name = "Minimizer"; AnchorPoint = V2(1, 1); AutoButtonColor = false; BackgroundColor3 = ZB7.Theme.Surface; BorderSizePixel = 0; Position = UD2(1, -16, 1, -16); Size = UFO(46, 46); Text = ""; Visible = false; ZIndex = 150; }) :: TextButton
+	Add("UICorner", { Parent = Minimizer; CornerRadius = UD(1, 0); })
+	local MiniStroke = Add("UIStroke", { Parent = Minimizer; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.Border; Thickness = 1; })
+	ZB7.ThemeLink(Minimizer, "BackgroundColor3", "Surface")
+	ZB7.ThemeLink(MiniStroke, "Color", "Border")
+	Add("ImageLabel", { Parent = Minimizer; AnchorPoint = V2(0.5, 0.5); BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderSizePixel = 0; Image = ResolveIcon(Window.Logo or Window.Icon or "menu"); ImageColor3 = RGB(255, 255, 255); ImageTransparency = 0.25; Position = UFS(0.5, 0.5); ScaleType = SCL.Fit; Size = UFO(22, 22); })
+	Minimizer.MouseEnter:Connect(function()
+		Tween(Minimizer, { BackgroundColor3 = ZB7.Theme.SurfaceAlt }, 0.12)
+	end)
+	Minimizer.MouseLeave:Connect(function()
+		Tween(Minimizer, { BackgroundColor3 = ZB7.Theme.Surface }, 0.12)
+	end)
+	do
+		local Dragging = false
+		local StartInput: Vector3? = nil
+		local StartPosition: UDim2? = nil
+		Minimizer.InputBegan:Connect(function(Input)
+			if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			Dragging = true
+			StartInput = Input.Position
+			StartPosition = Minimizer.Position
+		end)
+		UserInputService.InputChanged:Connect(function(Input)
+			if not Dragging then
+				return
+			end
+			if Input.UserInputType ~= UIT.MouseMovement and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			local Target = UD2(1, StartPosition.X.Offset + (Input.Position.X - StartInput.X), 1, StartPosition.Y.Offset + (Input.Position.Y - StartInput.Y))
+			Minimizer.Position = Minimizer.Position:Lerp(Target, 0.35)
+		end)
+		UserInputService.InputEnded:Connect(function(Input)
+			if not Dragging then
+				return
+			end
+			if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			Dragging = false
+			if (Input.Position - StartInput).Magnitude < 6 then
+				ZB7.ToggleMenu(true)
+			else
+				Minimizer.Position = ClampToScreen(Minimizer, Minimizer.Position)
+				pcall(function() ZB7.SaveLayout() end)
+			end
+		end)
+	end
+	Window._Minimizer = Minimizer
+
+	do
+		local Camera = workspace.CurrentCamera
+		local Viewport = Camera and Camera.ViewportSize
+		if Viewport and Viewport.X < 640 then
+			ZB7.SetScale(0.85)
+			Window.SetSize(430, 330)
+		end
+	end
 
 	Window.Canvas = Canvas
 	TIS(ZB7.Windows, Window)
@@ -3144,7 +3279,7 @@ ZB7.Window = function(self: ZB7, propertyTable: {})
 			return
 		end
 		local Viewport = Camera.ViewportSize
-		local W, H = 658, 461
+		local W, H = Window.Size.X, Window.Size.Y
 		local Scale = ZB7.UIScale or 1
 		local GuiService = Services:GetService("GuiService")
 		local Inset = GuiService:GetGuiInset()
@@ -3817,6 +3952,14 @@ ZB7.GetLayout = function()
 		local P = ZB7.Watermark.Frame.Position
 		Layout.Watermark = { X = P.X.Offset; Y = P.Y.Offset }
 	end
+	local FirstWin = ZB7.Windows[1]
+	if FirstWin and FirstWin.Size then
+		Layout.Window = { W = FirstWin.Size.X; H = FirstWin.Size.Y }
+	end
+	if FirstWin and FirstWin._Minimizer then
+		local P = FirstWin._Minimizer.Position
+		Layout.Minimizer = { X = P.X.Offset; Y = P.Y.Offset }
+	end
 	return Layout
 end
 
@@ -3879,6 +4022,18 @@ ZB7.ApplyLayout = function(Layout)
 		local X, Y = Layout.Watermark.X, Layout.Watermark.Y
 		if type(X) == "number" and type(Y) == "number" then
 			ZB7.Watermark.Frame.Position = ClampToScreen(ZB7.Watermark.Frame, UFO(X, Y))
+		end
+	end
+	if Layout.Minimizer and ZB7.Windows[1] and ZB7.Windows[1]._Minimizer then
+		local X, Y = tonumber(Layout.Minimizer.X), tonumber(Layout.Minimizer.Y)
+		if type(X) == "number" and type(Y) == "number" then
+			ZB7.Windows[1]._Minimizer.Position = UD2(1, X, 1, Y)
+		end
+	end
+	if Layout.Window and ZB7.Windows[1] and ZB7.Windows[1].SetSize then
+		local W, H = tonumber(Layout.Window.W), tonumber(Layout.Window.H)
+		if type(W) == "number" and type(H) == "number" then
+			ZB7.Windows[1].SetSize(W, H)
 		end
 	end
 end
@@ -4939,6 +5094,10 @@ ZB7.ToggleMenu = function(State: boolean?)
 	for _, Win in ZB7.Windows do
 		if Win.Canvas then
 			Win.Canvas.Visible = State
+		end
+		if Win._Minimizer then
+			local Gated = ZB7.Auth and ZB7.Auth.Enabled and not ZB7.Auth.Validated
+			Win._Minimizer.Visible = not State and not Gated
 		end
 	end
 	if ZB7.OpenPopup and ZB7.OpenPopup.Close then
