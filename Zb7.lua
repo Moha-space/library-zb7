@@ -1,1646 +1,5876 @@
+local CSK = ColorSequenceKeypoint.new
+local NSK = NumberSequenceKeypoint.new
+local BSP = Enum.BorderStrokePosition
+local ASM = Enum.ApplyStrokeMode
+local UFA = Enum.UIFlexAlignment
+local TXA = Enum.TextXAlignment
+local TYA = Enum.TextYAlignment
+local UIT = Enum.UserInputType
+local ETT = Enum.TextTruncate
+local UFO = UDim2.fromOffset
+local UFS = UDim2.fromScale
+local EGS = Enum.GuiState
+local EKC = Enum.KeyCode
+local TCC = table.concat
+local TIS = table.insert
+local TR = table.remove
+local TU = table.unpack
+local TC = table.clone
+local TF = table.find
+local MC = math.clamp
+local MR = math.round
+local MF = math.floor
+local MM = math.min
+local MH = math.huge
+local ED = Enum.EasingDirection
+local AS = Enum.AutomaticSize
+local FD = Enum.FillDirection
+local ES = Enum.EasingStyle
+local FW = Enum.FontWeight
+local SO = Enum.SortOrder
+local FS = Enum.FontStyle
+local EF = Enum.Font
+local TI = TweenInfo.new
+local SF = string.format
+local V2 = Vector2.new
+local UD2 = UDim2.new
+local UD = UDim.new
+local FN = Font.new
+local RGB = Color3.fromRGB
+local HSV = Color3.fromHSV
+local CS = ColorSequence.new
+local NS = NumberSequence.new
+local SCT = Enum.SizeConstraint
+local SCL = Enum.ScaleType
+local ZIB = Enum.ZIndexBehavior
+local AT = Enum.AutomaticSize
+local HFA = Enum.HorizontalAlignment
+local VFA = Enum.VerticalAlignment
+local LC = Enum.LineJoinMode
+local SBD = Enum.ScrollingDirection
+local SBA = Enum.ScrollBarInset
 
-local cloneref = cloneref or function(o) return o end
-local function svc(n)
-	local ok, s = pcall(function() return cloneref(game:GetService(n)) end)
-	if ok and s then return s end
-	return game:GetService(n)
-end
-local UIS, TweenService, RS = svc("UserInputService"), svc("TweenService"), svc("RunService")
-local Players, HttpService, GuiService, StatsService = svc("Players"), svc("HttpService"), svc("GuiService"), svc("Stats")
-local LP = Players.LocalPlayer
+local ZB7 = {
+	Elements = {};
+	SubElements = {};
 
-local T = {
-	bg = Color3.fromRGB(13, 14, 17), bar = Color3.fromRGB(16, 17, 21), side = Color3.fromRGB(15, 16, 19),
-	panel = Color3.fromRGB(18, 19, 23), element = Color3.fromRGB(24, 26, 31), hover = Color3.fromRGB(31, 34, 41),
-	stroke = Color3.fromRGB(36, 38, 45), stroke2 = Color3.fromRGB(48, 51, 60),
-	text = Color3.fromRGB(230, 231, 234), sub = Color3.fromRGB(156, 160, 171), dim = Color3.fromRGB(125, 130, 142),
-	off = Color3.fromRGB(42, 45, 53), good = Color3.fromRGB(61, 220, 132), warn = Color3.fromRGB(242, 184, 75),
-	bad = Color3.fromRGB(255, 90, 54),
-	ui = Enum.Font.GothamMedium, bold = Enum.Font.GothamBold, mono = Enum.Font.RobotoMono,
-}
-local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
-local AY = Enum.AutomaticSize.Y
+	Flags = {};
+	Threads = {};
 
-local function new(class, props, parent)
-	local o = Instance.new(class)
-	for k, v in pairs(props or {}) do o[k] = v end
-	if parent then o.Parent = parent end
-	return o
-end
-local function tween(o, goal, t, style, dir)
-	local tw = TweenService:Create(o, TweenInfo.new(t or 0.12, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
-	tw:Play()
-	return tw
-end
-local function stroke(o, color, th, tr)
-	return new("UIStroke", {Color = color or T.stroke, Thickness = th or 1, Transparency = tr or 0,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, o)
-end
-local function pad(o, l, t, r, b)
-	return new("UIPadding", {PaddingLeft = UDim.new(0, l or 0), PaddingTop = UDim.new(0, t or 0),
-		PaddingRight = UDim.new(0, r or 0), PaddingBottom = UDim.new(0, b or 0)}, o)
-end
-local function label(parent, props)
-	local l = new("TextLabel", {BackgroundTransparency = 1, BorderSizePixel = 0, Font = T.ui, TextSize = 13,
-		TextColor3 = T.text, TextXAlignment = LEFT})
-	for k, v in pairs(props or {}) do l[k] = v end
-	l.Parent = parent
-	return l
-end
-local function lighten(c, a) return c:Lerp(Color3.new(1, 1, 1), a) end
-local function darken(c, a) return c:Lerp(Color3.new(0, 0, 0), a) end
-local function hexOf(c)
-	return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
-end
-local function parseHex(s)
-	s = tostring(s or ""):gsub("#", "")
-	if #s == 6 and tonumber(s, 16) then
-		local n = tonumber(s, 16)
-		return Color3.fromRGB(math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256)
-	end
-end
-local function isFn(f) return type(f) == "function" end
-local function opt(o) return type(o) == "table" and o or {} end
-
-local KEYSHORT = {RightControl = "RCtrl", LeftControl = "LCtrl", LeftShift = "LShift", RightShift = "RShift",
-	LeftAlt = "LAlt", RightAlt = "RAlt", MouseButton1 = "Mouse1", MouseButton2 = "Mouse2", MouseButton3 = "Mouse3",
-	Return = "Enter", Backspace = "Bksp"}
-local function keyName(k)
-	if not k then return "NONE" end
-	return string.upper(KEYSHORT[k.Name] or k.Name)
-end
-local function matches(input, key)
-	if not key then return false end
-	if key.EnumType == Enum.KeyCode then return input.KeyCode == key end
-	return input.UserInputType == key
-end
-
-local function toAsset(id)
-	if typeof(id) == "number" then return "rbxassetid://" .. id end
-	id = tostring(id)
-	if tonumber(id) then return "rbxassetid://" .. id end
-	return id
-end
-local function isAsset(v)
-	if typeof(v) == "number" then return true end
-	if type(v) ~= "string" then return false end
-	return tonumber(v) ~= nil or v:find("^rbxasset") ~= nil or v:find("^http") ~= nil or v:find("^rbxthumb") ~= nil
-end
-
--- filesystem (executor) helpers
-local function fsReady() return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function" end
-local function ensureFolder(path)
-	if type(makefolder) ~= "function" or type(isfolder) ~= "function" then return end
-	local built = ""
-	for part in string.gmatch(path, "[^/]+") do
-		built = built == "" and part or (built .. "/" .. part)
-		if not isfolder(built) then pcall(makefolder, built) end
-	end
-end
-local function cleanName(n)
-	local s = tostring(n or ""):gsub("[^%w _%-%.]", "")
-	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
-end
-local function deepEncode(v)
-	if typeof(v) == "Color3" then return {t = "c3", r = v.R, g = v.G, b = v.B} end
-	if typeof(v) == "EnumItem" then return {t = "enum", e = tostring(v.EnumType), n = v.Name} end
-	if type(v) == "table" then
-		local r = {}
-		for k, x in pairs(v) do r[k] = deepEncode(x) end
-		return r
-	end
-	return v
-end
-local function deepDecode(v)
-	if type(v) == "table" then
-		if v.t == "c3" then return Color3.new(v.r, v.g, v.b) end
-		if v.t == "enum" then
-			local ok, r = pcall(function() return Enum[v.e][v.n] end)
-			return ok and r or nil
-		end
-		local r = {}
-		for k, x in pairs(v) do r[k] = deepDecode(x) end
-		return r
-	end
-	return v
-end
-
-local function guiParent()
-	local ok, r = pcall(function() return gethui and gethui() end)
-	if ok and r then return r end
-	ok, r = pcall(function() return cloneref(game:GetService("CoreGui")) end)
-	if ok and r then return r end
-	return LP:WaitForChild("PlayerGui")
-end
-
-local library = {Icons = {}, Windows = {}, Version = "2.0"}
-
-do
-	local parents = {}
-	pcall(function() table.insert(parents, game:GetService("CoreGui")) end)
-	pcall(function() if gethui then table.insert(parents, gethui()) end end)
-	for _, p in ipairs(parents) do
-		for _, n in ipairs({"imgui", "imgui_mobile", "imgui_v2", "imgui_v2_mobile", "imgui_v2_hud"}) do
-			local o = p:FindFirstChild(n)
-			if o then o:Destroy() end
-		end
-	end
-end
-
-local defaults = {
-	main_color = Color3.fromRGB(255, 90, 54), size = Vector2.new(780, 520), min_size = Vector2.new(520, 380),
-	toggle_key = Enum.KeyCode.RightShift, can_resize = true, logo = nil, sidebar_width = 160,
-	mobile_button = true, profile = true, stats = true, columns = 2, config_folder = nil, gradient = nil,
-	background = nil, background_opacity = 0.14, background_fit = "Anchor", version = library.Version,
-	animation = true, footer = true,
+	Searchable = {};
+	Sections = {};
 }
 
-function library:AddWindow(title, options)
-	title = tostring(title or "Window")
-	options = opt(options)
-	for k, v in pairs(defaults) do if options[k] == nil then options[k] = v end end
-	options.columns = math.clamp(math.floor(tonumber(options.columns) or 2), 1, 2)
+ZB7.__index = ZB7
+ZB7.Elements.__index = ZB7.Elements
+ZB7.SubElements.__index = ZB7.SubElements
 
-	local W = {Flags = {}, Options = {}, Tabs = {}, ToggleKey = options.toggle_key, Locked = false}
-	local conns = {}
-	local function connect(sig, fn)
-		local c = sig:Connect(fn)
-		conns[#conns + 1] = c
-		return c
-	end
+local PopupZ = 20
 
-	-- accent system -------------------------------------------------------
-	local acc = {a = options.main_color, b = options.main_color, two = false}
-	if typeof(options.gradient) == "table" and typeof(options.gradient[1]) == "Color3" and typeof(options.gradient[2]) == "Color3" then
-		acc.a, acc.b, acc.two = options.gradient[1], options.gradient[2], true
-	end
-	local accentFns = {}
-	local function onAccent(fn) accentFns[#accentFns + 1] = fn; fn(acc) end
-	local function refreshAccent() for _, fn in ipairs(accentFns) do pcall(fn, acc) end end
-	local function accentGrad(obj, rot)
-		local g = new("UIGradient", {Rotation = rot or 0}, obj)
-		onAccent(function() g.Color = ColorSequence.new(acc.a, acc.two and acc.b or acc.a) end)
-		return g
-	end
-	local function accentBg(obj) onAccent(function() obj.BackgroundColor3 = acc.a end) end
-	local function accentText(obj, amt) onAccent(function() obj.TextColor3 = lighten(acc.a, amt or 0.35) end) end
+cloneref = cloneref or function(...) return ... end
+gethui = gethui or function(...) return cloneref(game:GetService("CoreGui")) end
 
-	-- root ----------------------------------------------------------------
-	local gui = new("ScreenGui", {Name = "imgui_v2", ResetOnSpawn = false, DisplayOrder = 100,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, guiParent())
-	-- second gui that stays enabled while the window is hidden: toasts, tooltip, mobile open button
-	local hud = new("ScreenGui", {Name = "imgui_v2_hud", ResetOnSpawn = false, DisplayOrder = 101,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, gui.Parent)
-	local function vp()
-		local s = gui.AbsoluteSize
-		if s.X < 10 then
-			local c = workspace.CurrentCamera
-			s = c and c.ViewportSize or Vector2.new(1280, 720)
-		end
-		return s
-	end
-	local v = vp()
-	local sw = math.min(options.size.X, v.X - 20)
-	local sh = math.min(options.size.Y, v.Y - 40)
-	local win = new("Frame", {Name = "Window", BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true,
-		Size = UDim2.fromOffset(sw, sh), Position = UDim2.fromOffset(math.floor((v.X - sw) / 2), math.floor((v.Y - sh) / 2))}, gui)
-	stroke(win, T.stroke2, 1)
-	local scale = new("UIScale", {Scale = 1}, win)
-	local topLine = new("Frame", {Name = "Accent", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 2), ZIndex = 5}, win)
-	accentGrad(topLine, 0)
+local Services = {
+	GetService = function(self, service)
+		return cloneref(game:GetService(service))
+	end,
+} :: ServiceProvider
 
-	-- global dispatchers (drag / keybinds) --------------------------------
-	local active
-	local function beginDrag(input, fn, onEnd)
-		active = {fn = fn, id = input, onEnd = onEnd}
-		fn(input.Position)
-	end
-	connect(UIS.InputChanged, function(input)
-		if active and (input.UserInputType == Enum.UserInputType.MouseMovement or input == active.id) then
-			active.fn(input.Position)
-		end
-	end)
-	connect(UIS.InputEnded, function(input)
-		if active and (input == active.id or input.UserInputType == Enum.UserInputType.MouseButton1) then
-			local a = active
-			active = nil
-			if a.onEnd then a.onEnd() end
-		end
-	end)
-	local function isPress(input)
-		return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
-	end
+local UserInputService = Services:GetService("UserInputService")
+local PlayerService = Services:GetService("Players")
+local RunService = Services:GetService("RunService")
+local TweenService = Services:GetService("TweenService")
 
-	-- titlebar ------------------------------------------------------------
-	local bar = new("Frame", {Name = "Titlebar", BackgroundColor3 = T.bar, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 36)}, win)
-	new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1)}, bar)
-	local dragBtn = new("TextButton", {Name = "Drag", Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1)}, bar)
-	dragBtn.InputBegan:Connect(function(input)
-		if not isPress(input) or W.Locked then return end
-		local sp, si = win.Position, input.Position
-		beginDrag(input, function(p)
-			local d = (p - si) / scale.Scale
-			local s = vp()
-			local x = math.clamp(sp.X.Offset + d.X, 60 - win.AbsoluteSize.X / scale.Scale, s.X - 60)
-			local y = math.clamp(sp.Y.Offset + d.Y, 0, s.Y - 40)
-			win.Position = UDim2.fromOffset(x, y)
-		end)
-	end)
+local Client = PlayerService.LocalPlayer
 
-	local brand = new("Frame", {Name = "Brand", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.new(0, 0, 1, 0)}, bar)
-	new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
-		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, brand)
-	pad(brand, 12, 0, 0, 0)
-	local logoImg = new("ImageLabel", {Name = "Logo", BackgroundTransparency = 1, Size = UDim2.fromOffset(18, 18),
-		ScaleType = Enum.ScaleType.Fit, Visible = false, LayoutOrder = 1}, brand)
-	local mark = new("Frame", {Name = "Mark", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-		Size = UDim2.fromOffset(12, 12), LayoutOrder = 2}, brand)
-	accentGrad(mark, 45)
-	local titleLbl = label(brand, {Name = "Title", Text = title, Font = T.bold, TextSize = 14, AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 3})
-	local verTag = label(brand, {Name = "Version", Text = tostring(options.version), Font = T.mono, TextSize = 10,
-		TextColor3 = T.dim, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), TextXAlignment = CENTER,
-		LayoutOrder = 4, Visible = options.version ~= false and options.version ~= ""})
-	stroke(verTag, T.stroke2)
-	pad(verTag, 4, 0, 4, 0)
+local Keys = {
+	["Unknown"]           = "Unknown",
+	["Backspace"]         = "Back",
+	["Tab"]               = "Tab",
+	["Clear"]             = "Clear",
+	["Return"]            = "Return",
+	["Pause"]             = "Pause",
+	["Escape"]            = "Escape",
+	["Space"]             = "Space",
+	["QuotedDouble"]      = '"',
+	["Hash"]              = "#",
+	["Dollar"]            = "$",
+	["Percent"]           = "%",
+	["Ampersand"]         = "&",
+	["Quote"]             = "'",
+	["LeftParenthesis"]   = "(",
+	["RightParenthesis"]  = " )",
+	["Asterisk"]          = "*",
+	["Plus"]              = "+",
+	["Comma"]             = ",",
+	["Minus"]             = "-",
+	["Period"]            = ".",
+	["Slash"]             = "`",
+	["Three"]             = "3",
+	["Seven"]             = "7",
+	["Eight"]             = "8",
+	["Colon"]             = ":",
+	["Semicolon"]         = ";",
+	["LessThan"]          = "<",
+	["GreaterThan"]       = ">",
+	["Question"]          = "?",
+	["Equals"]            = "=",
+	["At"]                = "@",
+	["LeftBracket"]       = "LeftBracket",
+	["RightBracket"]      = "RightBracked",
+	["BackSlash"]         = "BackSlash",
+	["Caret"]             = "^",
+	["Underscore"]        = "_",
+	["Backquote"]         = "`",
+	["LeftCurly"]         = "{",
+	["Pipe"]              = "|",
+	["RightCurly"]        = "}",
+	["Tilde"]             = "~",
+	["Delete"]            = "Delete",
+	["End"]               = "End",
+	["KeypadZero"]        = "Keypad0",
+	["KeypadOne"]         = "Keypad1",
+	["KeypadTwo"]         = "Keypad2",
+	["KeypadThree"]       = "Keypad3",
+	["KeypadFour"]        = "Keypad4",
+	["KeypadFive"]        = "Keypad5",
+	["KeypadSix"]         = "Keypad6",
+	["KeypadSeven"]       = "Keypad7",
+	["KeypadEight"]       = "Keypad8",
+	["KeypadNine"]        = "Keypad9",
+	["KeypadPeriod"]      = "KeypadP",
+	["KeypadDivide"]      = "KeypadD",
+	["KeypadMultiply"]    = "KeypadM",
+	["KeypadMinus"]       = "KeypadM",
+	["KeypadPlus"]        = "KeypadP",
+	["KeypadEnter"]       = "KeypadE",
+	["KeypadEquals"]      = "KeypadE",
+	["Insert"]            = "Insert",
+	["Home"]              = "Home",
+	["PageUp"]            = "PageUp",
+	["PageDown"]          = "PageDown",
+	["RightShift"]        = "RShift",
+	["LeftShift"]         = "LShift",
+	["RightControl"]      = "RCtrl",
+	["LeftControl"]       = "LCtrl",
+	["LeftAlt"]           = "LAlt",
+	["RightAlt"]          = "RAlt",
+	["MouseButton1"]      = "MB1",
+	["MouseButton2"]      = "MB2",
+	["MouseButton3"]      = "MB3"
+}
 
-	local function setLogo(id)
-		local has = id ~= nil and id ~= "" and id ~= 0
-		if has then logoImg.Image = toAsset(id) end
-		logoImg.Visible = has
-		mark.Visible = not has
-	end
-	setLogo(options.logo)
+local function Add(class: string, propertyTable: { [string]: any }?): Instance
+	local _Instance = Instance.new(class)
 
-	local search = new("TextBox", {Name = "Search", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(220, 22), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClearTextOnFocus = false,
-		Font = T.ui, TextSize = 12, TextColor3 = T.text, PlaceholderText = "Search features", PlaceholderColor3 = T.dim,
-		Text = "", TextXAlignment = LEFT}, bar)
-	local searchEdge = stroke(search, T.stroke2)
-	pad(search, 8, 0, 8, 0)
-	search.Focused:Connect(function() tween(searchEdge, {Color = acc.a}) end)
-	search.FocusLost:Connect(function() tween(searchEdge, {Color = T.stroke2}) end)
-
-	local function barButton(name, xoff, drawFn)
-		local b = new("TextButton", {Name = name, Text = "", AutoButtonColor = false, BackgroundColor3 = T.bar, BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, xoff, 0, 0), Size = UDim2.fromOffset(36, 35)}, bar)
-		drawFn(b)
-		b.MouseEnter:Connect(function() tween(b, {BackgroundColor3 = T.hover}) end)
-		b.MouseLeave:Connect(function() tween(b, {BackgroundColor3 = T.bar}) end)
-		return b
-	end
-	local minBtn = barButton("Minimize", -36, function(b)
-		new("Frame", {BackgroundColor3 = T.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 1)}, b)
-	end)
-	local closeBtn = barButton("Close", 0, function(b)
-		for _, r in ipairs({45, -45}) do
-			new("Frame", {BackgroundColor3 = T.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(12, 1), Rotation = r}, b)
-		end
-	end)
-
-	local statsFrame = new("Frame", {Name = "Stats", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X,
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -84, 0.5, 0), Size = UDim2.fromOffset(0, 20),
-		Visible = options.stats ~= false}, bar)
-	new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
-		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, statsFrame)
-
-	-- wifi glyph: dot + three arcs (half circles), lit by ping quality
-	local wifi = new("Frame", {Name = "Wifi", BackgroundTransparency = 1, ClipsDescendants = true,
-		Size = UDim2.fromOffset(20, 13), LayoutOrder = 1}, statsFrame)
-	local arcs = {}
-	for i, d in ipairs({6, 11, 16}) do
-		local c = new("Frame", {BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(d, d)}, wifi)
-		new("UICorner", {CornerRadius = UDim.new(1, 0)}, c)
-		arcs[i] = stroke(c, T.off, 1.5)
-	end
-	local wifiDot = new("Frame", {BackgroundColor3 = T.off, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(3, 3)}, wifi)
-	new("UICorner", {CornerRadius = UDim.new(1, 0)}, wifiDot)
-	local pingTxt = label(statsFrame, {Text = "--", Font = T.mono, TextSize = 11, TextColor3 = T.sub,
-		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 2})
-	new("Frame", {BackgroundColor3 = T.stroke2, BorderSizePixel = 0, Size = UDim2.fromOffset(1, 10), LayoutOrder = 3}, statsFrame)
-	local fpsTxt = label(statsFrame, {Text = "--", Font = T.mono, TextSize = 11, TextColor3 = T.sub,
-		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 4})
-	label(statsFrame, {Text = "FPS", Font = T.bold, TextSize = 9, TextColor3 = T.dim,
-		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 5})
-	local function setWifi(level, color)
-		for i = 1, 3 do arcs[i].Color = i <= level and color or T.off end
-		wifiDot.BackgroundColor3 = color
-	end
-	do
-		local accT, frames = 0, 0
-		connect(RS.Heartbeat, function(dt)
-			if not gui.Enabled or options.stats == false then return end
-			accT = accT + dt
-			frames = frames + 1
-			if accT >= 0.5 then
-				local fps = math.floor(frames / accT + 0.5)
-				accT, frames = 0, 0
-				fpsTxt.Text = tostring(fps)
-				fpsTxt.TextColor3 = fps >= 55 and T.text or (fps >= 30 and T.warn or T.bad)
-				local ok, ping = pcall(function() return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue() end)
-				ping = ok and math.floor(ping + 0.5) or 0
-				pingTxt.Text = ping .. "ms"
-				if ping < 90 then setWifi(3, T.good) elseif ping < 170 then setWifi(2, T.warn) else setWifi(1, T.bad) end
-			end
-		end)
-	end
-
-	-- layout shells ---------------------------------------------------------
-	local FOOT = options.footer and 24 or 0
-	local SIDE = math.clamp(tonumber(options.sidebar_width) or 160, 110, 260)
-	local sidebar = new("Frame", {Name = "Sidebar", BackgroundColor3 = T.side, BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 36), Size = UDim2.new(0, SIDE, 1, -(36 + FOOT))}, win)
-	new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 1, 1, 0)}, sidebar)
-	local PROF = options.profile ~= false and 48 or 0
-	local tabList = new("ScrollingFrame", {Name = "Tabs", BackgroundTransparency = 1, BorderSizePixel = 0,
-		Size = UDim2.new(1, -1, 1, -PROF), CanvasSize = UDim2.new(), AutomaticCanvasSize = AY, ScrollBarThickness = 0,
-		ScrollingDirection = Enum.ScrollingDirection.Y}, sidebar)
-	new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 0)}, tabList)
-	pad(tabList, 0, 6, 0, 6)
-
-	local content = new("Frame", {Name = "Content", BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true,
-		Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -(36 + FOOT))}, win)
-	local bgImage = new("ImageLabel", {Name = "Background", BackgroundTransparency = 1, Visible = false,
-		ScaleType = Enum.ScaleType.Fit, ImageTransparency = 0.86}, content)
-
-	local footer, statusLbl, hintLbl
-	if options.footer then
-		footer = new("Frame", {Name = "Footer", BackgroundColor3 = T.bar, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, FOOT)}, win)
-		new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1)}, footer)
-		local dot = new("Frame", {BackgroundColor3 = T.good, BorderSizePixel = 0, Position = UDim2.new(0, 12, 0.5, -2),
-			Size = UDim2.fromOffset(5, 5)}, footer)
-		statusLbl = label(footer, {Text = "Ready", Font = T.mono, TextSize = 11, TextColor3 = T.dim,
-			Position = UDim2.fromOffset(24, 0), Size = UDim2.new(0.6, 0, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd})
-		hintLbl = label(footer, {Text = "", Font = T.mono, TextSize = 11, TextColor3 = T.dim, TextXAlignment = RIGHT,
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -26, 0, 0), Size = UDim2.new(0.4, 0, 1, 0)})
-	end
-	local function updateHint()
-		if hintLbl then hintLbl.Text = keyName(W.ToggleKey) .. " hides" end
-	end
-	updateHint()
-	function W:SetStatus(text) if statusLbl then statusLbl.Text = tostring(text) end end
-
-	-- resizer / minimize / toggle -------------------------------------------
-	local resizer = new("TextButton", {Name = "Resizer", Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromOffset(18, 18), ZIndex = 10,
-		Visible = options.can_resize ~= false}, win)
-	for _, p in ipairs({{11, 11}, {11, 6}, {6, 11}}) do
-		new("Frame", {BackgroundColor3 = T.dim, BorderSizePixel = 0, Position = UDim2.fromOffset(p[1], p[2]),
-			Size = UDim2.fromOffset(2, 2), ZIndex = 10}, resizer)
-	end
-	resizer.InputBegan:Connect(function(input)
-		if not isPress(input) then return end
-		local start, si = Vector2.new(win.Size.X.Offset, win.Size.Y.Offset), input.Position
-		beginDrag(input, function(p)
-			local d = (p - si) / scale.Scale
-			local s = vp()
-			local w = math.clamp(start.X + d.X, options.min_size.X, math.max(options.min_size.X, s.X - win.Position.X.Offset))
-			local h = math.clamp(start.Y + d.Y, options.min_size.Y, math.max(options.min_size.Y, s.Y - win.Position.Y.Offset))
-			win.Size = UDim2.fromOffset(w, h)
-		end)
-	end)
-
-	local closePopup
-	local tipFrame
-	local minimized, fullH, minTween = false, 0, nil
-	local function setBody(v)
-		sidebar.Visible = v
-		content.Visible = v
-		if footer then footer.Visible = v end
-	end
-	function W:Minimize(state)
-		if state == nil then state = not minimized end
-		if state == minimized then return end
-		minimized = state
-		if closePopup then closePopup() end
-		if minTween then minTween:Cancel() end
-		local w = win.Size.X.Offset
-		if state then
-			fullH = win.Size.Y.Offset
-			resizer.Visible = false
-			local tw = tween(win, {Size = UDim2.fromOffset(w, 36)}, 0.16, Enum.EasingStyle.Quint)
-			minTween = tw
-			tw.Completed:Connect(function(s)
-				if minimized and s == Enum.PlaybackState.Completed then setBody(false) end
+	if propertyTable then
+		for Property, Value in propertyTable do
+			local Success, Error = pcall(function()
+				_Instance[Property] = Value
 			end)
-		else
-			setBody(true)
-			resizer.Visible = options.can_resize ~= false
-			minTween = tween(win, {Size = UDim2.fromOffset(w, math.max(fullH, options.min_size.Y))}, 0.18, Enum.EasingStyle.Quint)
-		end
-	end
-	minBtn.Activated:Connect(function() W:Minimize() end)
 
-	function W:Toggle(state)
-		if state == nil then state = not gui.Enabled end
-		if state and options.animation and not gui.Enabled then
-			scale.Scale = 0.95
-			gui.Enabled = true
-			tween(scale, {Scale = 1}, 0.16, Enum.EasingStyle.Quint)
-		else
-			gui.Enabled = state
-		end
-		if not state then
-			if closePopup then closePopup() end
-			tipFrame.Visible = false
-		end
-	end
-	closeBtn.Activated:Connect(function()
-		W:Toggle(false)
-		if not (UIS.TouchEnabled and options.mobile_button) then
-			W:Notify("Hidden", keyName(W.ToggleKey) .. " brings it back", 3)
-		end
-	end)
-
-	local function respond()
-		local w = win.AbsoluteSize.X / scale.Scale
-		search.Visible = w >= 620
-		statsFrame.Visible = options.stats ~= false and w >= 520
-	end
-	connect(win:GetPropertyChangedSignal("AbsoluteSize"), respond)
-	respond()
-
-	-- popups (dropdowns, color pickers) ----------------------------------------
-	local overlay = new("TextButton", {Name = "Overlay", Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
-		BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 50}, win)
-	local popup, popConns, popClose = nil, {}, nil
-	local function pconn(sig, fn) popConns[#popConns + 1] = sig:Connect(fn) end
-	closePopup = function()
-		for _, c in ipairs(popConns) do c:Disconnect() end
-		popConns = {}
-		if popup then popup:Destroy() popup = nil end
-		overlay.Visible = false
-		local f = popClose
-		popClose = nil
-		if f then pcall(f) end
-	end
-	overlay.Activated:Connect(function() closePopup() end)
-	local function openPopup(anchor, width, height, build, onClose)
-		closePopup()
-		local s = scale.Scale
-		local ap, wp = anchor.AbsolutePosition, win.AbsolutePosition
-		local x = (ap.X - wp.X) / s
-		local y = (ap.Y - wp.Y + anchor.AbsoluteSize.Y + 2) / s
-		local winW, winH = win.AbsoluteSize.X / s, win.AbsoluteSize.Y / s
-		if y + height > winH - 4 then y = (ap.Y - wp.Y) / s - height - 2 end
-		x = math.clamp(x, 4, math.max(4, winW - width - 4))
-		y = math.max(4, y)
-		popup = new("Frame", {BackgroundColor3 = T.panel, BorderSizePixel = 0, Active = true, ClipsDescendants = true,
-			Size = UDim2.fromOffset(width, height), Position = UDim2.fromOffset(x, y)}, overlay)
-		stroke(popup, T.stroke2)
-		popClose = onClose
-		overlay.Visible = true
-		build(popup, pconn)
-		return popup
-	end
-
-	-- tooltip ----------------------------------------------------------------------
-	tipFrame = new("Frame", {Name = "Tooltip", BackgroundColor3 = Color3.fromRGB(7, 8, 10), BorderSizePixel = 0,
-		AutomaticSize = Enum.AutomaticSize.XY, Visible = false, ZIndex = 200}, hud)
-	stroke(tipFrame, T.stroke2)
-	pad(tipFrame, 8, 5, 8, 5)
-	local tipLbl = label(tipFrame, {Font = T.ui, TextSize = 12, TextColor3 = T.sub, AutomaticSize = Enum.AutomaticSize.XY,
-		Size = UDim2.new(), ZIndex = 201})
-	local function tip(obj, text)
-		if not text or text == "" then return end
-		local function move()
-			local m = UIS:GetMouseLocation() - GuiService:GetGuiInset()
-			tipFrame.Position = UDim2.fromOffset(m.X + 14, m.Y + 16)
-		end
-		obj.MouseEnter:Connect(function() tipLbl.Text = tostring(text); move(); tipFrame.Visible = true end)
-		obj.MouseMoved:Connect(move)
-		obj.MouseLeave:Connect(function() tipFrame.Visible = false end)
-	end
-
-	-- notifications ------------------------------------------------------------------
-	local toasts = new("Frame", {Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(240, 500), ZIndex = 100}, hud)
-	new("UIListLayout", {VerticalAlignment = Enum.VerticalAlignment.Bottom, HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, toasts)
-	local toastN = 0
-	function W:Notify(a, b, c, d)
-		local n = type(a) == "table" and a or {Title = a, Content = b, Duration = c, Type = d}
-		local kind = tostring(n.Type or n.Kind or "info")
-		local col = (kind == "ok" or kind == "success") and T.good or (kind == "warn" and T.warn)
-			or (kind == "error" and T.bad) or acc.a
-		local dur = tonumber(n.Duration) or 4
-		toastN = toastN + 1
-		local g = new("CanvasGroup", {BackgroundColor3 = T.panel, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.Y,
-			Size = UDim2.fromOffset(236, 0), GroupTransparency = 1, LayoutOrder = toastN}, toasts)
-		stroke(g, T.stroke2)
-		local inner = new("Frame", {BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0)}, g)
-		new("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, inner)
-		pad(inner, 14, 9, 10, 11)
-		label(inner, {Text = tostring(n.Title or "Notice"), Font = T.bold, TextSize = 13, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 1})
-		if n.Content and n.Content ~= "" then
-			label(inner, {Text = tostring(n.Content), TextSize = 12, TextColor3 = T.sub, TextWrapped = true,
-				AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 2})
-		end
-		new("Frame", {BackgroundColor3 = col, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0, 2, 1, 0),
-			ZIndex = 2}, g)
-		local prog = new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2)}, g)
-		local fill = new("Frame", {BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1)}, prog)
-		tween(g, {GroupTransparency = 0}, 0.18)
-		tween(fill, {Size = UDim2.new(0, 0, 1, 0)}, dur, Enum.EasingStyle.Linear)
-		task.delay(dur, function()
-			if g.Parent then
-				tween(g, {GroupTransparency = 1}, 0.2)
-				task.wait(0.22)
-				g:Destroy()
+			if not Success then
+				local Line = debug.info(2, "l")
+				warn(`error on line {Line}: {Error}`)
 			end
-		end)
+		end
 	end
 
-	-- keybind dispatcher ---------------------------------------------------------------
-	local keybinds, binder = {}, nil
-	connect(UIS.InputBegan, function(input, gp)
-		if binder then
-			local f = binder
-			binder = nil
-			f(input)
+	return _Instance
+end
+
+local function Overwrite(to_overwrite, overwrite_with)
+	for i, v in pairs(overwrite_with) do
+		if v ~= to_overwrite[i] then
+
+		if type(v) == "table" and type(to_overwrite[i]) == "table" then
+			Overwrite(to_overwrite[i], v)
+		elseif type(v) == "table" then
+			to_overwrite[i] = Overwrite({}, v)
+		else
+			to_overwrite[i] = v
+		end
+		end
+	end
+
+	return to_overwrite
+end
+
+local Lucide = {
+	activity = 10709752035,
+	aperture = 10709761813,
+	bell = 10709775704,
+	box = 10709782497,
+	circle = 10709798174,
+	cloud = 10709806740,
+	cog = 10709810948,
+	cpu = 10709813383,
+	crosshair = 10709818534,
+	eye = 10723346959,
+	file = 10723374641,
+	flame = 10723376114,
+	folder = 10723387563,
+	gamepad = 10723395457,
+	grid = 10723404936,
+	hash = 10723405975,
+	heart = 10723406885,
+	["help-circle"] = 10723406988,
+	home = 10723407389,
+	info = 10723415903,
+	key = 10723416652,
+	layers = 10723424505,
+	list = 10723433811,
+	lock = 10723434711,
+	menu = 10734887784,
+	["message-square"] = 10734888228,
+	moon = 10734897102,
+	["mouse-pointer"] = 10734898476,
+	move = 10734900011,
+	palette = 10734910430,
+	save = 10734941499,
+	scan = 10734942565,
+	search = 10734943674,
+	settings = 10734950309,
+	shield = 10734951847,
+	sliders = 10734963400,
+	star = 10734966248,
+	sun = 10734974297,
+	sword = 10734975486,
+	swords = 10734975692,
+	target = 10734977012,
+	terminal = 10734982144,
+	zap = 10734975486,
+	sparkles = 10734966248,
+	user = 10747373176,
+	users = 10747373426,
+	wifi = 10747382504,
+	wrench = 10747383470,
+}
+
+local function ResolveIcon(Icon: number | string?): string
+	if Icon == nil or Icon == "" then
+		return ""
+	end
+	if type(Icon) == "number" then
+		return "rbxassetid://" .. tostring(Icon)
+	end
+	local AsString = tostring(Icon)
+	if AsString:match("^rbxasset") then
+		return AsString
+	end
+	-- bare numeric string → asset id
+	if AsString:match("^%d+$") then
+		return "rbxassetid://" .. AsString
+	end
+
+	local Name = AsString:lower():gsub("^lucide:", ""):gsub("%s+", "-")
+	local Id = Lucide[Name] or Lucide[Name:gsub("-", "")]
+	if Id then
+		return "rbxassetid://" .. tostring(Id)
+	end
+	-- unknown name: empty (caller can hide), never force hash
+	return ""
+end
+
+local function ClampToScreen(Object: GuiObject, Position: UDim2): UDim2
+	local Camera = workspace.CurrentCamera
+	local Viewport = Camera and Camera.ViewportSize or V2(1920, 1080)
+	local GuiService = Services:GetService("GuiService")
+	local Inset = GuiService:GetGuiInset()
+	local Size = Object.AbsoluteSize
+	if Size.X <= 0 or Size.Y <= 0 then
+		if Size.X <= 0 then Size = V2(280, 200) end
+	end
+
+	local IgnoresInset = false
+	local Node = Object
+	while Node do
+		if Node:IsA("ScreenGui") then
+			IgnoresInset = Node.IgnoreGuiInset == true
+			break
+		end
+		Node = Node.Parent
+	end
+
+	local Pad = 6
+	local UsableW = Viewport.X
+	local UsableH = Viewport.Y
+	local MinX = Pad
+	local MinY = Pad
+	if IgnoresInset then
+
+		MinY = Inset.Y + Pad
+		UsableH = Viewport.Y
+	else
+
+		UsableH = Viewport.Y - Inset.Y
+	end
+
+	local MaxX = math.max(MinX, UsableW - Size.X - Pad)
+	local MaxY = math.max(MinY, UsableH - Size.Y - Pad)
+
+	local X = MC(Position.X.Offset, MinX, MaxX)
+	local Y = MC(Position.Y.Offset, MinY, MaxY)
+
+	return UD2(Position.X.Scale, X, Position.Y.Scale, Y)
+end
+
+local function BindDrag(Object: GuiObject, Handle: GuiObject?, ClampScreen: boolean?, IgnoreUnder: GuiObject?)
+	Handle = Handle or Object
+	ClampScreen = ClampScreen == true
+
+	local Dragging = false
+	local DragStart: Vector3
+	local StartPosition: UDim2
+	local CurrentDelta = V2(0, 0)
+	local RenderConn: RBXScriptConnection?
+
+	local function ApplyPosition(Position: UDim2)
+		if ClampScreen then
+			Position = ClampToScreen(Object, Position)
+		end
+		Object.Position = Position
+	end
+
+	local function StopDrag()
+		Dragging = false
+		if RenderConn then
+			RenderConn:Disconnect()
+			RenderConn = nil
+		end
+	end
+
+	local function IsIgnored(Input: InputObject): boolean
+		if not IgnoreUnder then
+			return false
+		end
+		local Pos = Input.Position
+		local Objects = Client.PlayerGui:GetGuiObjectsAtPosition(Pos.X, Pos.Y)
+
+		local Abs = IgnoreUnder.AbsolutePosition
+		local Size = IgnoreUnder.AbsoluteSize
+		if Pos.X >= Abs.X and Pos.X <= Abs.X + Size.X and Pos.Y >= Abs.Y and Pos.Y <= Abs.Y + Size.Y then
+			return true
+		end
+		for _, Gui in Objects do
+			if Gui == IgnoreUnder or Gui:IsDescendantOf(IgnoreUnder) then
+				return true
+			end
+		end
+		return false
+	end
+
+	Handle.InputBegan:Connect(function(Input)
+		if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
 			return
 		end
-		if gp or UIS:GetFocusedTextBox() then return end
-		if matches(input, W.ToggleKey) then W:Toggle() return end
-		for _, k in ipairs(keybinds) do
-			if k.key and matches(input, k.key) then pcall(k.fire, true) end
+		if IsIgnored(Input) then
+			return
 		end
-	end)
-	connect(UIS.InputEnded, function(input)
-		for _, k in ipairs(keybinds) do
-			if k.key and matches(input, k.key) then pcall(k.fire, false) end
+
+		Dragging = true
+		DragStart = Input.Position
+		StartPosition = Object.Position
+		CurrentDelta = V2(0, 0)
+
+		if ClampScreen and ZB7.OpenPopup and ZB7.OpenPopup.Close then
+			ZB7.OpenPopup.Close()
 		end
-	end)
-	function W:SetToggleKey(k) W.ToggleKey = k; updateHint() end
 
-	-- config registry ----------------------------------------------------------------------
-	local items, order = {}, {}
-	local function register(flag, get, set, obj)
-		if flag == false or flag == nil then return nil end
-		local k, n = flag, 1
-		while items[k] do n = n + 1; k = flag .. "#" .. n end
-		items[k] = {get = get, set = set}
-		order[#order + 1] = k
-		W.Options[k] = obj
-		return k
-	end
-
-	-- tabs -----------------------------------------------------------------------------------
-	local bind
-	local tabOrder = 0
-	local function applyFilter(tab)
-		if not tab then return end
-		local q = string.lower(search.Text)
-		for _, e in ipairs(tab.rows) do e.f.Visible = q == "" or e.n:find(q, 1, true) ~= nil end
-		for _, s in ipairs(tab.sections) do
-			local any = false
-			for _, e in ipairs(s.rows) do
-				if e.f.Visible then any = true break end
+		local Connection
+		Connection = Input.Changed:Connect(function()
+			if Input.UserInputState == Enum.UserInputState.End then
+				StopDrag()
+				Connection:Disconnect()
 			end
-			s.frame.Visible = q == "" or any
-		end
-	end
-	connect(search:GetPropertyChangedSignal("Text"), function() applyFilter(W.Current) end)
-
-	local function selectTab(tab)
-		closePopup()
-		if W.Current == tab then return end
-		W.Current = tab
-		for _, t in ipairs(W.Tabs) do
-			local on = t == tab
-			t.page.Visible = on
-			t.bar.Visible = on
-			tween(t.btn, {BackgroundTransparency = on and 0.88 or 1}, 0.12)
-			tween(t.lbl, {TextColor3 = on and T.text or T.sub}, 0.12)
-			t.setIcon(on)
-		end
-		tab.page.Position = UDim2.fromOffset(12, 0)
-		tween(tab.page, {Position = UDim2.fromOffset(0, 0)}, 0.2, Enum.EasingStyle.Quint)
-		applyFilter(tab)
-	end
-
-	function W:AddSeparator(text)
-		tabOrder = tabOrder + 1
-		local l = label(tabList, {Text = string.upper(tostring(text or "")), Font = T.bold, TextSize = 10, TextColor3 = T.dim,
-			Size = UDim2.new(1, 0, 0, 26), LayoutOrder = tabOrder})
-		pad(l, 12, 6, 0, 0)
-		return l
-	end
-
-	function W:AddTab(name, icon)
-		name = tostring(name or "Tab")
-		tabOrder = tabOrder + 1
-		local tab = {name = name, rows = {}, sections = {}, flip = false}
-		local btn = new("TextButton", {Name = name, Text = "", AutoButtonColor = false, BackgroundColor3 = acc.a,
-			BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = tabOrder}, tabList)
-		onAccent(function() btn.BackgroundColor3 = acc.a end)
-		local barL = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.new(0, 2, 1, 0),
-			Visible = false}, btn)
-		accentGrad(barL, 90)
-		local iconObj
-		local resolved = library.Icons[icon] or icon
-		if resolved ~= nil and resolved ~= "" and isAsset(resolved) then
-			iconObj = new("ImageLabel", {BackgroundTransparency = 1, Image = toAsset(resolved), ScaleType = Enum.ScaleType.Fit,
-				ImageColor3 = T.sub, Position = UDim2.new(0, 12, 0.5, -8), Size = UDim2.fromOffset(16, 16)}, btn)
-		elseif resolved ~= nil and resolved ~= "" then
-			iconObj = label(btn, {Text = tostring(resolved), Font = T.bold, TextSize = 13, TextColor3 = T.sub,
-				TextXAlignment = CENTER, Position = UDim2.new(0, 12, 0.5, -8), Size = UDim2.fromOffset(16, 16)})
-		else
-			iconObj = new("Frame", {BackgroundColor3 = T.dim, BorderSizePixel = 0, Position = UDim2.new(0, 17, 0.5, -3),
-				Size = UDim2.fromOffset(6, 6)}, btn)
-		end
-		tab.setIcon = function(on)
-			local c = on and lighten(acc.a, 0.1) or T.sub
-			if iconObj:IsA("ImageLabel") then iconObj.ImageColor3 = c
-			elseif iconObj:IsA("TextLabel") then iconObj.TextColor3 = on and c or T.sub
-			else iconObj.BackgroundColor3 = on and acc.a or T.dim end
-		end
-		tab.lbl = label(btn, {Text = name, TextColor3 = T.sub, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -42, 1, 0),
-			TextTruncate = Enum.TextTruncate.AtEnd})
-		btn.MouseEnter:Connect(function() if W.Current ~= tab then tween(btn, {BackgroundTransparency = 0.95}, 0.1) end end)
-		btn.MouseLeave:Connect(function() if W.Current ~= tab then tween(btn, {BackgroundTransparency = 1}, 0.1) end end)
-		tab.btn, tab.bar = btn, barL
-
-		local page = new("Frame", {Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false}, content)
-		tab.page = page
-		local head = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 30)}, page)
-		new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10),
-			VerticalAlignment = Enum.VerticalAlignment.Center}, head)
-		label(head, {Text = name, Font = T.bold, TextSize = 16, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0)})
-		local subLbl = label(head, {Text = "", TextSize = 12, TextColor3 = T.dim, AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.new(0, 0, 1, 0)})
-		new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 42),
-			Size = UDim2.new(1, -28, 0, 1)}, page)
-		local scroll = new("ScrollingFrame", {BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 50),
-			Size = UDim2.new(1, 0, 1, -50), CanvasSize = UDim2.new(), AutomaticCanvasSize = AY, ScrollBarThickness = 3,
-			ScrollBarImageColor3 = T.stroke2, ScrollingDirection = Enum.ScrollingDirection.Y}, page)
-		scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function() closePopup() end)
-		local holder = new("Frame", {BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0)}, scroll)
-		new("UIListLayout", {Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder}, holder)
-		pad(holder, 14, 4, 14, 14)
-		tab.scroll = scroll
-		tab.top = new("Frame", {BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0), Visible = false,
-			LayoutOrder = 1}, holder)
-		new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, tab.top)
-		tab.cols = new("Frame", {BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2}, holder)
-		local colLayout = new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12),
-			SortOrder = Enum.SortOrder.LayoutOrder}, tab.cols)
-		local function col(order)
-			local f = new("Frame", {BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(0.5, -6, 0, 0), LayoutOrder = order}, tab.cols)
-			new("UIListLayout", {Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder}, f)
-			return f
-		end
-		tab.left, tab.right = col(1), col(2)
-		local function relayout()
-			local single = options.columns == 1 or content.AbsoluteSize.X / scale.Scale < 520
-			colLayout.FillDirection = single and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
-			local sz = single and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -6, 0, 0)
-			tab.left.Size, tab.right.Size = sz, sz
-			tab.right.Visible = options.columns ~= 1
-		end
-		connect(content:GetPropertyChangedSignal("AbsoluteSize"), relayout)
-		relayout()
-
-		local data = {}
-		function data:Show() selectTab(tab) end
-		function data:SetSubtitle(t) subLbl.Text = tostring(t or "") end
-		bind(data, {tab = tab, target = tab.top, top = tab.top, boxed = true, scroll = scroll})
-		table.insert(W.Tabs, tab)
-		btn.Activated:Connect(function() selectTab(tab) end)
-		if #W.Tabs == 1 then selectTab(tab) end
-		return data, page
-	end
-	function W:Home() if W.Tabs[1] then selectTab(W.Tabs[1]) end end
-
-	-- background asset ---------------------------------------------------------------------------
-	local bg = {id = options.background, opacity = options.background_opacity, fit = options.background_fit, scale = 1}
-	local function applyBg()
-		local has = bg.id ~= nil and bg.id ~= "" and bg.id ~= false
-		bgImage.Visible = has
-		if not has then return end
-		bgImage.Image = toAsset(bg.id)
-		bgImage.ImageTransparency = 1 - math.clamp(bg.opacity, 0, 1)
-		bgImage.ScaleType = Enum.ScaleType.Fit
-		local f = string.lower(tostring(bg.fit))
-		if f == "cover" then
-			bgImage.AnchorPoint, bgImage.Position, bgImage.Size = Vector2.new(), UDim2.new(), UDim2.fromScale(1, 1)
-			bgImage.ScaleType = Enum.ScaleType.Crop
-		elseif f == "center" then
-			bgImage.AnchorPoint, bgImage.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-			bgImage.Size = UDim2.fromScale(0.8 * bg.scale, 0.8 * bg.scale)
-		elseif f == "tile" then
-			bgImage.AnchorPoint, bgImage.Position, bgImage.Size = Vector2.new(), UDim2.new(), UDim2.fromScale(1, 1)
-			bgImage.ScaleType = Enum.ScaleType.Tile
-			bgImage.TileSize = UDim2.fromOffset(128 * bg.scale, 128 * bg.scale)
-		else
-			bgImage.AnchorPoint, bgImage.Position = Vector2.new(1, 1), UDim2.fromScale(1, 1)
-			bgImage.Size = UDim2.fromScale(0.75 * bg.scale, 0.95 * bg.scale)
-		end
-	end
-	applyBg()
-	function W:SetBackground(id, o)
-		bg.id = id
-		for k, val in pairs(opt(o)) do bg[k] = val end
-		applyBg()
-	end
-	function W:SetBackgroundOptions(o)
-		for k, val in pairs(opt(o)) do bg[k] = val end
-		applyBg()
-	end
-	function W:GetBackground() return {id = bg.id, opacity = bg.opacity, fit = bg.fit, scale = bg.scale} end
-
-	-- theme api --------------------------------------------------------------------------------------
-	function W:SetAccent(color) acc.a = color; acc.two = false; acc.b = color; refreshAccent() end
-	function W:SetGradient(c1, c2) acc.a, acc.b, acc.two = c1, c2, true; refreshAccent() end
-	function W:GetTheme() return {gradient = acc.two, c1 = acc.a, c2 = acc.b} end
-	function W:SetLogo(id) setLogo(id) end
-	function W:SetTitle(t) titleLbl.Text = tostring(t or "") end
-	function W:Lock(state) W.Locked = state and true or false end
-
-	-- component helpers --------------------------------------------------------------------------------
-	local function flagger(ctx, name, o, get, set, obj)
-		local flag = o.flag
-		if flag == nil then flag = ctx.tab.name .. "/" .. name end
-		local key = register(flag, get, set, obj)
-		return function(v) if key then W.Flags[key] = v end end, flag
-	end
-	local function place(ctx, inst)
-		inst.Parent = ctx.target
-		if ctx.top then ctx.top.Visible = true end
-	end
-	local function reg(ctx, f, name)
-		local e = {f = f, n = string.lower(tostring(name or ""))}
-		table.insert(ctx.tab.rows, e)
-		local s = ctx.section
-		while s do table.insert(s.rows, e); s = s.parent end
-	end
-	local function addRow(ctx, name, h, o)
-		local r = new("TextButton", {Name = tostring(name), Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
-			BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, h)})
-		if ctx.boxed then
-			r.BackgroundTransparency = 0
-			r.BackgroundColor3 = T.element
-			stroke(r, T.stroke)
-		end
-		place(ctx, r)
-		reg(ctx, r, name)
-		tip(r, opt(o).tooltip)
-		return r
-	end
-	local function title(r, text, w)
-		return label(r, {Text = tostring(text), Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -(w or 20), 1, 0),
-			TextTruncate = Enum.TextTruncate.AtEnd})
-	end
-	local function holderRow(ctx, name, h)
-		local hr = new("Frame", {Name = tostring(name), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, h)})
-		pad(hr, 10, 4, 10, 4)
-		place(ctx, hr)
-		reg(ctx, hr, name)
-		return hr
-	end
-
-	local function makeButton(parent, text, cb, o)
-		o = opt(o)
-		local b = new("TextButton", {AutoButtonColor = false, Text = tostring(text), Font = T.bold, TextSize = 13,
-			TextColor3 = T.text, BackgroundColor3 = T.element, BorderSizePixel = 0, ClipsDescendants = true,
-			Size = UDim2.fromScale(1, 1)}, parent)
-		local st = stroke(b, T.stroke2)
-		if o.primary then
-			b.BackgroundColor3 = Color3.new(1, 1, 1)
-			b.TextColor3 = T.bg
-			accentGrad(b, 90)
-			onAccent(function() st.Color = acc.a end)
-		elseif o.danger then
-			b.TextColor3 = T.bad
-		end
-		b.MouseEnter:Connect(function()
-			if not o.primary then tween(b, {BackgroundColor3 = T.hover}) end
-			tween(st, {Color = acc.a})
 		end)
-		b.MouseLeave:Connect(function()
-			if not o.primary then tween(b, {BackgroundColor3 = T.element}) end
-			tween(st, {Color = o.primary and acc.a or T.stroke2})
-		end)
-		b.Activated:Connect(function()
-			local f = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0,
-				Size = UDim2.fromScale(1, 1)}, b)
-			tween(f, {BackgroundTransparency = 1}, 0.3)
-			task.delay(0.32, function() f:Destroy() end)
-			if isFn(cb) then pcall(cb) end
-		end)
-		tip(b, o.tooltip)
-		return b
-	end
 
-	-- keybind widget (used by AddKeybind and switch keybinds)
-	local function newKeybind(parent, init, flagName, onFire, hold, onChange)
-		local kb = {key = init}
-		local chip = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.element, BorderSizePixel = 0,
-			Size = UDim2.fromOffset(78, 20)}, parent)
-		local st = stroke(chip, T.stroke2)
-		local txt = label(chip, {Font = T.mono, TextSize = 11, TextXAlignment = CENTER, Size = UDim2.fromScale(1, 1)})
-		local entry = {key = init}
-		entry.fire = function(down)
-			if hold then onFire(down) elseif down then onFire(kb.key) end
+		if RenderConn then
+			RenderConn:Disconnect()
 		end
-		table.insert(keybinds, entry)
-		local function show() txt.Text = keyName(kb.key); txt.TextColor3 = kb.key and T.text or T.dim end
-		function kb:Set(k)
-			kb.key, entry.key = k, k
-			show()
-			tween(st, {Color = T.stroke2})
-			if onChange then onChange(k) end
-		end
-		function kb:Get() return kb.key end
-		local listen
-		listen = function(input)
-			local k
-			if input.UserInputType == Enum.UserInputType.Keyboard then
-				if input.KeyCode == Enum.KeyCode.Escape then show(); tween(st, {Color = T.stroke2}) return end
-				if input.KeyCode == Enum.KeyCode.Backspace then kb:Set(nil) return end
-				k = input.KeyCode
-			elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2
-				or input.UserInputType == Enum.UserInputType.MouseButton3 then
-				k = input.UserInputType
-			else
-				binder = listen
+
+		RenderConn = RunService.RenderStepped:Connect(function()
+			if not Dragging then
 				return
 			end
-			kb:Set(k)
-		end
-		chip.Activated:Connect(function()
-			txt.Text = "..."
-			tween(st, {Color = acc.a})
-			binder = listen
+
+			local Target = UD2(
+				StartPosition.X.Scale,
+				StartPosition.X.Offset + CurrentDelta.X,
+				StartPosition.Y.Scale,
+				StartPosition.Y.Offset + CurrentDelta.Y
+			)
+			if ClampScreen then
+				Target = ClampToScreen(Object, Target)
+			end
+			Object.Position = Object.Position:Lerp(Target, 0.88)
 		end)
-		chip.MouseEnter:Connect(function() tween(st, {Color = acc.a}) end)
-		chip.MouseLeave:Connect(function() if binder ~= listen then tween(st, {Color = T.stroke2}) end end)
-		if flagName then
-			register(flagName, function() return kb.key end, function(k) if k then kb:Set(k) end end, kb)
+	end)
+
+	UserInputService.InputChanged:Connect(function(Input)
+		if not Dragging or (Input.UserInputType ~= UIT.MouseMovement and Input.UserInputType ~= UIT.Touch) then
+			return
 		end
-		show()
-		return kb, chip
+
+		CurrentDelta = V2(Input.Position.X - DragStart.X, Input.Position.Y - DragStart.Y)
+	end)
+
+	UserInputService.InputEnded:Connect(function(Input)
+		if Input.UserInputType == UIT.MouseButton1 or Input.UserInputType == UIT.Touch then
+			if Dragging then
+
+				ApplyPosition(UD2(
+					StartPosition.X.Scale,
+					StartPosition.X.Offset + CurrentDelta.X,
+					StartPosition.Y.Scale,
+					StartPosition.Y.Offset + CurrentDelta.Y
+				))
+				StopDrag()
+			end
+		end
+	end)
+end
+
+local function BindSlider(Object: GuiObject, Callback: (Alpha: Vector2) -> ())
+	local Sliding = false
+
+	local function Update(Input: InputObject)
+		local Origin = Object.AbsolutePosition
+		local Size = Object.AbsoluteSize
+
+		Callback(V2(
+			Size.X > 0 and MC((Input.Position.X - Origin.X) / Size.X, 0, 1) or 0,
+			Size.Y > 0 and MC((Input.Position.Y - Origin.Y) / Size.Y, 0, 1) or 0
+		))
 	end
 
-	-- the component set -------------------------------------------------------------------------------------
-	bind = function(api, ctx)
-		function api:AddLabel(text)
-			local l = new("TextLabel", {BackgroundTransparency = 1, BorderSizePixel = 0, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 22),
-				Font = T.ui, TextSize = 13, TextColor3 = T.sub, TextWrapped = true, TextXAlignment = LEFT, Text = tostring(text or "Label")})
-			pad(l, 10, 3, 10, 3)
-			place(ctx, l)
-			reg(ctx, l, text)
-			local d = {}
-			function d:Set(t) l.Text = tostring(t) end
-			return l, d
+	Object.InputBegan:Connect(function(Input)
+		if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+			return
 		end
 
-		function api:AddButton(text, cb, o)
-			o = opt(o)
-			local hr = holderRow(ctx, text, 32)
-			local b = makeButton(hr, text or "Button", cb, o)
-			local d = {}
-			function d:SetText(t) b.Text = tostring(t) end
-			return b, d
+		Sliding = true
+		Update(Input)
+
+		local Connection
+		Connection = Input.Changed:Connect(function()
+			if Input.UserInputState == Enum.UserInputState.End then
+				Sliding = false
+				Connection:Disconnect()
+			end
+		end)
+	end)
+
+	UserInputService.InputChanged:Connect(function(Input)
+		if not Sliding or (Input.UserInputType ~= UIT.MouseMovement and Input.UserInputType ~= UIT.Touch) then
+			return
 		end
 
-		function api:AddHorizontalAlignment()
-			local ha = holderRow(ctx, "row", 32)
-			new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
-				SortOrder = Enum.SortOrder.LayoutOrder}, ha)
-			local data, count = {}, 0
-			function data:AddButton(text, cb, o)
-				count = count + 1
-				local slot = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(0, 60, 1, 0), LayoutOrder = count}, ha)
-				local b = makeButton(slot, text, cb, o)
-				for _, c in ipairs(ha:GetChildren()) do
-					if c:IsA("Frame") then c.Size = UDim2.new(1 / count, -(6 * (count - 1)) / count, 1, 0) end
+		Update(Input)
+	end)
+end
+
+local function Tween(Object: Instance, propertyTable: {}, Duration: number?, Style: Enum.EasingStyle?, Direction: Enum.EasingDirection?)
+	local Tween = TweenService:Create(Object, TI(Duration or 0.2, Style or ES.Quad, Direction or ED.Out), propertyTable)
+	Tween:Play()
+
+	return Tween
+end
+
+local function ClaimPopup(Element: {})
+	if ZB7.OpenPopup and ZB7.OpenPopup ~= Element then
+		ZB7.OpenPopup.Close()
+	end
+
+	ZB7.OpenPopup = Element
+end
+
+local function ReleasePopup(Element: {})
+	if ZB7.OpenPopup == Element then
+		ZB7.OpenPopup = nil
+	end
+end
+
+UserInputService.InputBegan:Connect(function(Input, GameProcessed)
+	if not ZB7.OpenPopup then
+		return
+	end
+	if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+		return
+	end
+
+	local Popup = ZB7.OpenPopup
+	local Pos = Input.Position
+
+	local function Inside(Gui: GuiObject?): boolean
+		if not Gui or not Gui.Visible then
+			return false
+		end
+		local A = Gui.AbsolutePosition
+		local S = Gui.AbsoluteSize
+		return Pos.X >= A.X and Pos.X <= A.X + S.X and Pos.Y >= A.Y and Pos.Y <= A.Y + S.Y
+	end
+
+	local Root = Popup.Frame or Popup._Frame
+	if not Root then
+		for _, Name in { "ColorpickerFrame", "Popup", "Options" } do
+			local Child = ZB7._Instance:FindFirstChild(Name)
+			if Child and Child.Visible then
+				Root = Child
+				break
+			end
+		end
+	end
+
+	if Root and Inside(Root) then
+		return
+	end
+
+	if Popup.Button and Inside(Popup.Button) then
+		return
+	end
+	if Popup.Settings and Inside(Popup.Settings) then
+		return
+	end
+
+	if Popup.Close then
+		Popup.Close()
+	elseif Popup.Toggle then
+		Popup.Toggle(false)
+	elseif Popup.Open then
+		Popup.Open(false)
+	end
+end)
+
+local SectionDrag = {
+	Active = false,
+	Section = nil :: any,
+	Ghost = nil :: Frame?,
+	Placeholder = nil :: Frame?,
+	SourceParent = nil :: Frame?,
+	SourceOrder = 0,
+	TargetParent = nil :: Frame?,
+	TargetIndex = 0,
+	Offset = V2(0, 0),
+	DragHeight = 60,
+	DragWidth = 200,
+	RenderConn = nil :: RBXScriptConnection?,
+}
+
+local function ClearSectionDragVisuals()
+	if SectionDrag.Ghost then
+		SectionDrag.Ghost:Destroy()
+		SectionDrag.Ghost = nil
+	end
+	if SectionDrag.Placeholder then
+		SectionDrag.Placeholder:Destroy()
+		SectionDrag.Placeholder = nil
+	end
+end
+
+local function ListColumnSections(Column: Frame, Exclude: Frame?): { Frame }
+	local List = {}
+	for _, Child in Column:GetChildren() do
+		if Child:IsA("Frame") and Child.Name == "Section" and Child ~= Exclude then
+			TIS(List, Child)
+		end
+	end
+	table.sort(List, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	return List
+end
+
+local function RelayoutColumn(Column: Frame, Placeholder: Frame?, InsertIndex: number, Exclude: Frame?)
+	local Sections = ListColumnSections(Column, Exclude)
+
+	InsertIndex = MC(InsertIndex, 0, #Sections)
+
+	if Placeholder then
+		Placeholder.Parent = Column
+		Placeholder.LayoutOrder = InsertIndex * 2
+		Placeholder.Visible = true
+	end
+
+	for Index, SectionFrame in Sections do
+
+		local Slot = Index - 1
+		if Slot >= InsertIndex then
+			Slot = Slot + 1
+		end
+		SectionFrame.LayoutOrder = Slot * 2
+	end
+end
+
+local function NormalizeColumnOrders(Column: Frame)
+	local Sections = ListColumnSections(Column, nil)
+	for Index, SectionFrame in Sections do
+		SectionFrame.LayoutOrder = Index - 1
+	end
+end
+
+local function StopSectionDrag(Commit: boolean)
+	if not SectionDrag.Active then
+		return
+	end
+
+	SectionDrag.Active = false
+
+	if SectionDrag.RenderConn then
+		SectionDrag.RenderConn:Disconnect()
+		SectionDrag.RenderConn = nil
+	end
+
+	local Section = SectionDrag.Section
+	if not Section then
+		ClearSectionDragVisuals()
+		return
+	end
+
+	local Frame = Section.Frame
+	local TargetColumn = SectionDrag.TargetParent or SectionDrag.SourceParent
+	local InsertIndex = SectionDrag.TargetIndex or 0
+
+	ClearSectionDragVisuals()
+
+	if Commit and TargetColumn then
+
+		local Sections = ListColumnSections(TargetColumn, Frame)
+		InsertIndex = MC(InsertIndex, 0, #Sections)
+
+		Frame.Parent = TargetColumn
+		Frame.Visible = true
+		Frame.BackgroundTransparency = 0
+		Section.Side = TargetColumn.Name
+
+		local Order = 0
+		for Index, Sibling in Sections do
+			if Index - 1 == InsertIndex then
+				Frame.LayoutOrder = Order
+				Order = Order + 1
+			end
+			Sibling.LayoutOrder = Order
+			Order = Order + 1
+		end
+		if InsertIndex >= #Sections then
+			Frame.LayoutOrder = Order
+		end
+
+		if SectionDrag.SourceParent and SectionDrag.SourceParent ~= TargetColumn then
+			NormalizeColumnOrders(SectionDrag.SourceParent)
+		end
+		NormalizeColumnOrders(TargetColumn)
+		if SectionDrag.SourceParent and SectionDrag.SourceParent ~= TargetColumn then
+			NormalizeColumnOrders(SectionDrag.SourceParent)
+		end
+		pcall(function() ZB7.SaveLayout() end)
+
+	else
+		Frame.Parent = SectionDrag.SourceParent
+		Frame.LayoutOrder = SectionDrag.SourceOrder
+		Frame.Visible = true
+		Frame.BackgroundTransparency = 0
+		if SectionDrag.SourceParent then
+			NormalizeColumnOrders(SectionDrag.SourceParent)
+		end
+	end
+
+	SectionDrag.Section = nil
+	SectionDrag.SourceParent = nil
+	SectionDrag.TargetParent = nil
+end
+
+local function GetColumnAtPosition(PageFrame: Frame, ScreenPos: Vector2): Frame?
+	local Left = PageFrame:FindFirstChild("Left")
+	local Right = PageFrame:FindFirstChild("Right")
+	if not Left or not Right then
+		return nil
+	end
+
+	local MidX = (Left.AbsolutePosition.X + Left.AbsoluteSize.X + Right.AbsolutePosition.X) * 0.5
+	if ScreenPos.X < MidX then
+		return Left :: Frame
+	end
+	return Right :: Frame
+end
+
+local function ComputeInsertIndex(Column: Frame, ScreenY: number, Exclude: Frame?): number
+	local Candidates = ListColumnSections(Column, Exclude)
+
+	for Index, Child in Candidates do
+		local Mid = Child.AbsolutePosition.Y + Child.AbsoluteSize.Y * 0.5
+		if ScreenY < Mid then
+			return Index - 1
+		end
+	end
+
+	return #Candidates
+end
+
+local function EnsurePlaceholder(Height: number): Frame
+	if SectionDrag.Placeholder then
+		return SectionDrag.Placeholder
+	end
+
+	local Placeholder = Add("Frame", {
+		Name = "SectionPlaceholder";
+		BackgroundColor3 = RGB(78, 88, 129);
+		BackgroundTransparency = 0.65;
+		BorderSizePixel = 0;
+		Size = UD2(1, 0, 0, Height);
+		ZIndex = 5;
+	}) :: Frame
+	Add("UICorner", { Parent = Placeholder; CornerRadius = UD(0, 5); })
+	Add("UIStroke", {
+		Parent = Placeholder;
+		ApplyStrokeMode = ASM.Border;
+		Color = RGB(138, 156, 229);
+		Thickness = 1.5;
+		Transparency = 0.2;
+	})
+
+	SectionDrag.Placeholder = Placeholder
+	return Placeholder
+end
+
+local function UpdateSectionDrag(MousePos: Vector2)
+	if not SectionDrag.Active or not SectionDrag.Section then
+		return
+	end
+
+	local Section = SectionDrag.Section
+	local Frame = Section.Frame
+	local PageFrame = Section.PageFrame
+	if not PageFrame then
+		return
+	end
+
+	if SectionDrag.Ghost then
+		local Target = UFO(MousePos.X - SectionDrag.Offset.X, MousePos.Y - SectionDrag.Offset.Y)
+		SectionDrag.Ghost.Position = SectionDrag.Ghost.Position:Lerp(Target, 0.45)
+	end
+
+	local Column = GetColumnAtPosition(PageFrame, MousePos)
+	if not Column then
+		return
+	end
+
+	local InsertIndex = ComputeInsertIndex(Column, MousePos.Y, Frame)
+	SectionDrag.TargetParent = Column
+	SectionDrag.TargetIndex = InsertIndex
+
+	local Placeholder = EnsurePlaceholder(SectionDrag.DragHeight)
+	Placeholder.Size = UD2(1, 0, 0, SectionDrag.DragHeight)
+
+	RelayoutColumn(Column, Placeholder, InsertIndex, Frame)
+
+	local PageLeft = PageFrame:FindFirstChild("Left")
+	local PageRight = PageFrame:FindFirstChild("Right")
+	local Other = if Column == PageLeft then PageRight else PageLeft
+	if Other and Other ~= Column then
+
+		if SectionDrag.Placeholder and SectionDrag.Placeholder.Parent == Other then
+			SectionDrag.Placeholder.Parent = Column
+		end
+		RelayoutColumn(Other :: Frame, nil, 0, Frame)
+	end
+end
+
+local function BeginSectionDrag(Section: any, Input: InputObject)
+	if SectionDrag.Active then
+		return
+	end
+
+	local Frame = Section.Frame
+	if not Frame:FindFirstChild("Header") then
+		return
+	end
+
+	SectionDrag.Active = true
+	SectionDrag.Section = Section
+	SectionDrag.SourceParent = Frame.Parent :: Frame
+	SectionDrag.SourceOrder = Frame.LayoutOrder
+	SectionDrag.TargetParent = SectionDrag.SourceParent
+	SectionDrag.TargetIndex = Frame.LayoutOrder
+	SectionDrag.DragHeight = math.max(Frame.AbsoluteSize.Y, 60)
+	SectionDrag.DragWidth = Frame.AbsoluteSize.X
+	SectionDrag.Offset = V2(
+		Input.Position.X - Frame.AbsolutePosition.X,
+		Input.Position.Y - Frame.AbsolutePosition.Y
+	)
+
+	Frame.Visible = false
+	Frame.Parent = ZB7._Instance
+
+	local Ghost = Frame:Clone()
+	Ghost.Name = "SectionGhost"
+	Ghost.Parent = ZB7._Instance
+	Ghost.Visible = true
+	Ghost.BackgroundTransparency = 0.2
+	Ghost.Size = UFO(SectionDrag.DragWidth, SectionDrag.DragHeight)
+	Ghost.Position = UFO(
+		Input.Position.X - SectionDrag.Offset.X,
+		Input.Position.Y - SectionDrag.Offset.Y
+	)
+	Ghost.ZIndex = PopupZ + 5
+	Ghost.AutomaticSize = AS.None
+
+	for _, Desc in Ghost:GetDescendants() do
+		if Desc:IsA("GuiObject") then
+			if Desc:IsA("TextLabel") or Desc:IsA("TextButton") or Desc:IsA("TextBox") then
+				Desc.TextTransparency = math.min(Desc.TextTransparency + 0.3, 0.8)
+			elseif Desc:IsA("ImageLabel") or Desc:IsA("ImageButton") then
+				Desc.ImageTransparency = math.min(Desc.ImageTransparency + 0.3, 0.8)
+			elseif Desc:IsA("Frame") and Desc.BackgroundTransparency < 1 then
+				Desc.BackgroundTransparency = math.min(Desc.BackgroundTransparency + 0.15, 0.85)
+			end
+		end
+	end
+
+	SectionDrag.Ghost = Ghost
+
+	local Placeholder = EnsurePlaceholder(SectionDrag.DragHeight)
+	local SourceSections = ListColumnSections(SectionDrag.SourceParent, Frame)
+	local StartIndex = 0
+	for Index, Sibling in SourceSections do
+		if Sibling.LayoutOrder >= SectionDrag.SourceOrder then
+			StartIndex = Index - 1
+			break
+		end
+		StartIndex = Index
+	end
+	SectionDrag.TargetIndex = StartIndex
+	RelayoutColumn(SectionDrag.SourceParent, Placeholder, StartIndex, Frame)
+
+	if SectionDrag.RenderConn then
+		SectionDrag.RenderConn:Disconnect()
+	end
+
+	SectionDrag.RenderConn = RunService.RenderStepped:Connect(function()
+		if not SectionDrag.Active then
+			return
+		end
+		local Mouse = UserInputService:GetMouseLocation()
+		local GuiService = Services:GetService("GuiService")
+		local Inset = GuiService:GetGuiInset()
+		UpdateSectionDrag(V2(Mouse.X, Mouse.Y - Inset.Y))
+	end)
+
+	UpdateSectionDrag(V2(Input.Position.X, Input.Position.Y))
+end
+
+UserInputService.InputEnded:Connect(function(Input)
+	if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+		return
+	end
+	if SectionDrag.Active then
+		StopSectionDrag(true)
+	end
+end)
+
+local function SectionBuilder(Container: Frame)
+	return function(self: ZB7, propertyTable: {})
+		local Section = Overwrite({
+			Name = "",
+			Icon = "box",
+			Side = "Left",
+		}, propertyTable or {})
+		setmetatable(Section, { __index = ZB7.Elements })
+
+		local Column = Container[Section.Side]
+		local NextOrder = 0
+		for _, Child in Column:GetChildren() do
+			if Child:IsA("Frame") and Child.Name == "Section" then
+				NextOrder = math.max(NextOrder, Child.LayoutOrder + 1)
+			end
+		end
+
+		local SectionFrame = Add("Frame", {
+			Parent = Column;
+			Name = "Section";
+			AutomaticSize = AS.Y;
+			BackgroundColor3 = RGB(15, 14, 15);
+			BorderColor3 = RGB(0, 0, 0);
+			BorderSizePixel = 0;
+			Size = UFS(1, 0);
+			LayoutOrder = NextOrder;
+		}) :: Frame
+		local Header = Add("Frame", {
+			Parent = SectionFrame;
+			Name = "Header";
+			BackgroundColor3 = RGB(20, 20, 21);
+			BorderColor3 = RGB(0, 0, 0);
+			BorderSizePixel = 0;
+			Size = UD2(1, 0, 0, 35);
+		}) :: Frame
+		local Elements = Add("Frame", {
+			Parent = SectionFrame;
+			Name = "Elements";
+			AutomaticSize = AS.Y;
+			BackgroundColor3 = RGB(255, 255, 255);
+			BackgroundTransparency = 1;
+			BorderColor3 = RGB(0, 0, 0);
+			BorderSizePixel = 0;
+			Position = UFO(0, 35);
+			Size = UFS(1, 0);
+		}) :: Frame
+		Add("UICorner", { Parent = SectionFrame; CornerRadius = UD(0, 5); })
+		Add("UICorner", { Parent = Header; BottomLeftRadius = UD(0, 0); BottomRightRadius = UD(0, 0); TopLeftRadius = UD(0, 5); TopRightRadius = UD(0, 5); })
+		Add("ImageLabel", {
+			Parent = Header;
+			Name = "Icon";
+			BackgroundColor3 = RGB(255, 255, 255);
+			BackgroundTransparency = 1;
+			BorderColor3 = RGB(0, 0, 0);
+			BorderSizePixel = 0;
+			Image = ResolveIcon(Section.Icon);
+			Position = UFS(0, 0.5);
+			Size = UFO(16, 16);
+		})
+		Add("UIListLayout", {
+			Parent = Header;
+			FillDirection = FD.Horizontal;
+			Padding = UD(0, 5);
+			SortOrder = SO.LayoutOrder;
+			VerticalAlignment = VFA.Center;
+		})
+		Add("UIPadding", { Parent = Header; PaddingLeft = UD(0, 10); })
+		Add("TextLabel", {
+			Parent = Header;
+			Name = "Title";
+			AutomaticSize = AS.XY;
+			BackgroundColor3 = RGB(255, 255, 255);
+			BackgroundTransparency = 1;
+			BorderColor3 = RGB(0, 0, 0);
+			BorderSizePixel = 0;
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			LayoutOrder = 1;
+			Text = Section.Name;
+			TextColor3 = RGB(255, 255, 255);
+			TextSize = 14;
+		})
+		local SectionStroke = Add("UIStroke", { Parent = SectionFrame; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.SectionBorder; Thickness = 1; })
+		ZB7.ThemeLink(SectionFrame, "BackgroundColor3", "Surface")
+		ZB7.ThemeLink(SectionStroke, "Color", "SectionBorder")
+		Add("UIPadding", {
+			Parent = Elements;
+			PaddingBottom = UD(0, 10);
+			PaddingLeft = UD(0, 10);
+			PaddingRight = UD(0, 10);
+			PaddingTop = UD(0, 10);
+		})
+		Add("UIListLayout", { Parent = Elements; Padding = UD(0, 10); SortOrder = SO.LayoutOrder; })
+
+		Section.Content = Elements
+		Section.Frame = SectionFrame
+		Section.PageFrame = Container
+		Section.Side = Section.Side
+
+		local DragThreshold = 6
+
+		Header.InputBegan:Connect(function(Input)
+			if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			if SectionDrag.Active then
+				return
+			end
+
+			local PressPos = Input.Position
+			local MoveConn: RBXScriptConnection?
+			local EndConn: RBXScriptConnection?
+
+			local function Cleanup()
+				if MoveConn then
+					MoveConn:Disconnect()
+					MoveConn = nil
 				end
-				return b
+				if EndConn then
+					EndConn:Disconnect()
+					EndConn = nil
+				end
 			end
-			return data, ha
-		end
 
-		function api:AddSwitch(text, cb, o)
-			text, cb, o = tostring(text or "Switch"), isFn(cb) and cb or function() end, opt(o)
-			local r = addRow(ctx, text, 28, o)
-			title(r, text, o.keybind ~= nil and 150 or 60)
-			local track = new("Frame", {BackgroundColor3 = T.off, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(28, 14)}, r)
-			local tg = accentGrad(track, 0)
-			tg.Enabled = false
-			local knob = new("Frame", {BackgroundColor3 = T.dim, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 2, 0.5, 0), Size = UDim2.fromOffset(10, 10)}, track)
-			local on, push = false, function() end
-			local function render(anim)
-				local t = anim and 0.12 or 0
-				tg.Enabled = on
-				tween(track, {BackgroundColor3 = on and Color3.new(1, 1, 1) or T.off}, t)
-				tween(knob, {Position = on and UDim2.new(0, 16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
-					BackgroundColor3 = on and T.bg or T.dim}, t)
-			end
-			local d = {}
-			function d:Set(b, silent)
-				on = b and true or false
-				render(true)
-				push(on)
-				if not silent then pcall(cb, on) end
-			end
-			function d:Get() return on end
-			function d:Toggle() d:Set(not on) end
-			r.Activated:Connect(function() d:Set(not on) end)
-			local p, flag
-			push, flag = flagger(ctx, text, o, function() return on end, function(v) d:Set(v) end, d)
-			if o.keybind ~= nil then
-				local kb, chip = newKeybind(r, o.keybind, flag and (flag .. "/key") or nil, function() d:Set(not on) end, false)
-				chip.AnchorPoint, chip.Position, chip.Size = Vector2.new(1, 0.5), UDim2.new(1, -48, 0.5, 0), UDim2.fromOffset(70, 18)
-				d.Keybind = kb
-			end
-			render(false)
-			if o.default ~= nil then d:Set(o.default) end
-			return d, r
-		end
+			MoveConn = UserInputService.InputChanged:Connect(function(MoveInput)
+				if MoveInput.UserInputType ~= UIT.MouseMovement and MoveInput.UserInputType ~= UIT.Touch then
+					return
+				end
+				if SectionDrag.Active then
+					Cleanup()
+					return
+				end
 
-		function api:AddTextBox(text, cb, o)
-			text, cb, o = tostring(text or "Text"), isFn(cb) and cb or function() end, opt(o)
-			local hr = holderRow(ctx, text, 32)
-			local tb = new("TextBox", {BackgroundColor3 = T.element, BorderSizePixel = 0, ClearTextOnFocus = false, Font = T.ui,
-				TextSize = 13, TextColor3 = T.text, PlaceholderText = text, PlaceholderColor3 = T.dim, Text = "",
-				TextXAlignment = LEFT, Size = UDim2.fromScale(1, 1)}, hr)
-			local st = stroke(tb, T.stroke2)
-			pad(tb, 8, 0, 8, 0)
-			tb.Focused:Connect(function() tween(st, {Color = acc.a}) end)
-			local d = {}
-			function d:Set(t) tb.Text = tostring(t) end
-			function d:Get() return tb.Text end
-			tb.FocusLost:Connect(function(enter)
-				tween(st, {Color = T.stroke2})
-				if enter and #tb.Text > 0 then
-					pcall(cb, tb.Text)
-					if o.clear then tb.Text = "" end
+				local Delta = (MoveInput.Position - PressPos).Magnitude
+				if Delta >= DragThreshold then
+					Cleanup()
+					BeginSectionDrag(Section, MoveInput)
 				end
 			end)
-			local push = flagger(ctx, text, o, function() return tb.Text end, function(v) tb.Text = tostring(v); pcall(cb, tb.Text) end, d)
-			connect(tb:GetPropertyChangedSignal("Text"), function() push(tb.Text) end)
-			if o.default ~= nil then tb.Text = tostring(o.default) end
-			return tb, d
+
+			EndConn = Input.Changed:Connect(function()
+				if Input.UserInputState == Enum.UserInputState.End then
+					Cleanup()
+				end
+			end)
+		end)
+
+		TIS(ZB7.Sections, Section)
+		return Section
+	end
+end
+
+local function PageContent(Entry: {}, Container: Frame, Registry: {}, OnOpen: (() -> ())?, OnClose: (() -> ())?)
+	local ContentFrame = Add("Frame", { Parent = Container; Name = "PageFrame"; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UD2(0, 0, 0, 12); Size = UFS(1, 1); Visible = false; }) :: Frame
+
+	local function MakeColumn(Name: string, Props: {}): ScrollingFrame
+		local Column = Add("ScrollingFrame", {
+			Parent = ContentFrame;
+			Name = Name;
+			BackgroundColor3 = RGB(255, 255, 255);
+			BackgroundTransparency = 1;
+			BorderColor3 = RGB(0, 0, 0);
+			BorderSizePixel = 0;
+			ScrollBarThickness = 0;
+			ScrollBarImageColor3 = RGB(78, 88, 129);
+			ScrollBarImageTransparency = 1;
+			ScrollingDirection = SBD.Y;
+			CanvasSize = UD2(0, 0, 0, 0);
+			AutomaticCanvasSize = AS.Y;
+			ElasticBehavior = Enum.ElasticBehavior.Never;
+			ClipsDescendants = true;
+		}) :: ScrollingFrame
+
+		for Key, Value in Props do
+			Column[Key] = Value
 		end
 
-		function api:AddSlider(text, cb, o)
-			text, cb, o = tostring(text or "Slider"), isFn(cb) and cb or function() end, opt(o)
-			local minv, maxv, dec = tonumber(o.min) or 0, tonumber(o.max) or 100, tonumber(o.decimals) or 0
-			local suffix = o.suffix and (" " .. o.suffix) or ""
-			local r = addRow(ctx, text, 38, o)
-			label(r, {Text = text, Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -100, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd})
-			local val = label(r, {Font = T.mono, TextSize = 12, TextXAlignment = RIGHT, AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -10, 0, 5), Size = UDim2.fromOffset(90, 16)})
-			accentText(val, 0.35)
-			local track = new("Frame", {BackgroundColor3 = T.off, BorderSizePixel = 0, Position = UDim2.new(0, 10, 0, 27),
-				Size = UDim2.new(1, -20, 0, 4)}, r)
-			local fill = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0)}, track)
-			accentGrad(fill, 0)
-			local knob = new("Frame", {BackgroundColor3 = T.text, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(6, 12)}, track)
-			local function fmt(x)
-				if dec > 0 then return string.format("%." .. dec .. "f", x) end
-				return tostring(math.floor(x + 0.5))
+		Add("UIListLayout", { Parent = Column; Padding = UD(0, 12); SortOrder = SO.LayoutOrder; })
+
+		Add("UIPadding", {
+			Parent = Column;
+			PaddingLeft = UD(0, 2);
+			PaddingRight = UD(0, 6);
+			PaddingTop = UD(0, 2);
+			PaddingBottom = UD(0, 8);
+		})
+
+		return Column
+	end
+
+	local Left = MakeColumn("Left", {
+		Size = UD2(0.5, -6, 1, 0);
+	})
+	local Right = MakeColumn("Right", {
+		AnchorPoint = V2(1, 0);
+		Position = UFS(1, 0);
+		Size = UD2(0.5, -6, 1, 0);
+	})
+
+	Entry.Frame = ContentFrame
+	Entry.Section = SectionBuilder(ContentFrame)
+	ZB7.PageFrames = ZB7.PageFrames or {}
+	ZB7.PageFrames[ContentFrame] = Entry
+
+	Entry.IsOpen = false
+
+	Entry.Open = function()
+
+		if Entry.IsOpen then
+			return
+		end
+
+		Entry.IsOpen = true
+
+		for _, Other in Registry do
+			if Other ~= Entry and Other.IsOpen then
+				Other.Close()
 			end
-			local cur, push = minv, function() end
-			local function show(x, anim)
-				cur = x
-				local rel = maxv > minv and (x - minv) / (maxv - minv) or 0
-				local t = anim and 0.06 or 0
-				tween(fill, {Size = UDim2.new(rel, 0, 1, 0)}, t)
-				tween(knob, {Position = UDim2.new(rel, 0, 0.5, 0)}, t)
-				val.Text = fmt(x) .. suffix
+		end
+
+		ContentFrame.Position = UD2(0, 0, 0, 12)
+		ContentFrame.Visible = true
+		Tween(ContentFrame, { Position = UD2(0, 0, 0, 0) }, 0.3, ES.Quint)
+
+		if OnOpen then
+			OnOpen()
+		end
+	end
+
+	Entry.Close = function()
+		Entry.IsOpen = false
+		ContentFrame.Visible = false
+
+		if OnClose then
+			OnClose()
+		end
+	end
+
+	TIS(Registry, Entry)
+	return Entry
+end
+
+ZB7.Elements.Label = function(self: ZB7, propertyTable: {})
+	local Label = Overwrite({
+		Text = "",
+	}, propertyTable or {})
+	setmetatable(Label, { __index = ZB7.SubElements })
+
+	local LabelFrame = Add("Frame", { Parent = self.Content; Name = "LabelFrame";BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(1, 0, 0, 14); }) :: Frame
+	local LeftContent = Add("Frame", { Parent = LabelFrame; Name = "LeftContent"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; }) :: Frame
+	local RightContent = Add("Frame", { Parent = LabelFrame; Name = "RightContent"; AnchorPoint = V2(1, 0); AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFS(1, 0); }) :: Frame
+	Add("TextLabel", { LayoutOrder = 99; Parent = LeftContent; Name = "Label"; AnchorPoint = V2(0, 0.5); AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UD2(0, 38, 0.5, 0); Size = UFO(0, 9); Text = Label.Text; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.2; })
+	Add("UIListLayout", { Parent = LeftContent; FillDirection = FD.Horizontal; Padding = UD(0, 10); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	Add("UIListLayout", { Parent = RightContent; FillDirection = FD.Horizontal; HorizontalAlignment = HFA.Right; Padding = UD(0, 5); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+
+	Label.RightContent = RightContent
+	Label.LeftContent = LeftContent
+
+	TIS(ZB7.Searchable, { Frame = LabelFrame; Text = Label.Text; Section = self })
+	return Label
+end
+
+ZB7.Elements.Slider = function(self: ZB7, propertyTable: {})
+	local Slider = Overwrite({
+		Name = "FOV Radius",
+		Suffix = "°",
+		Value = 1,
+		Increment = 0.1,
+		Max = 1,
+		Min = 0,
+		Callback = function() end
+	}, propertyTable or {})
+
+	local Decimals = MM(#(tostring(Slider.Increment):match("%.(%d+)") or ""), 4)
+
+	local SliderFrame = Add("Frame", { Parent = self.Content; Name = "SliderFrame"; AutomaticSize = AS.Y; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFS(1, 0); }) :: Frame
+	local Button = Add("TextButton", { Parent = SliderFrame; Name = "Button"; AutoButtonColor = false; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Position = UFO(0, 18); Size = UD2(1, 0, 0, 12); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextButton
+	local Overlay = Add("Frame", { Parent = Button; Name = "Overlay"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(0, 0, 1, 0); }) :: Frame
+	local Circle = Add("Frame", { Parent = Button; Name = "Circle"; AnchorPoint = V2(1, 0.5); BackgroundColor3 = RGB(0, 0, 0); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UD2(1, -3, 0.5, 0); Size = UFO(8, 8); }) :: Frame
+	Add("TextLabel", { Parent = SliderFrame; Name = "Title"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UFO(0, 9); Text = Slider.Name; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.2; })
+	local Amount = Add("TextLabel", { Parent = SliderFrame; Name = "Amount"; AnchorPoint = V2(1, 0); AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UFS(1, 0); Size = UFO(0, 9); Text = ""; TextColor3 = RGB(255, 255, 255); TextSize = 13; }) :: TextLabel
+	Add("UICorner", { Parent = Button; CornerRadius = UD(0, 5); })
+	local SliderGrad = Add("UIGradient", { Parent = Overlay; Color = CS{ CSK(0, ZB7.Theme.AccentDark), CSK(1, ZB7.Theme.Accent) }; Rotation = -90; })
+	ZB7.ThemeLink(SliderGrad, "Gradient", "AccentDark", "Accent")
+	Add("UICorner", { Parent = Overlay; CornerRadius = UD(0, 5); })
+	Add("UICorner", { Parent = Circle; CornerRadius = UD(1, 0); })
+
+	Slider.Set = function(Value: number)
+		Value = MC(MR(Value / Slider.Increment) * Slider.Increment, Slider.Min, Slider.Max)
+		Slider.Value = tonumber(SF(`%.{Decimals}f`, Value))
+
+		local Range = Slider.Max - Slider.Min
+		local Alpha = Range > 0 and (Slider.Value - Slider.Min) / Range or 0
+		local Fade = MC(1 - Alpha / 0.05, 0, 1)
+
+		Tween(Overlay, { Size = UD2(Alpha, 0, 1, 0); BackgroundTransparency = Fade }, 0.08)
+		Tween(Circle, { Position = UD2(Alpha, -3, 0.5, 0); BackgroundTransparency = Fade }, 0.08)
+
+		Amount.Text = SF(`%.{Decimals}f`, Slider.Value) .. Slider.Suffix
+		Slider.Callback(Slider.Value)
+	end
+
+	BindSlider(Button, function(Alpha)
+		Slider.Set(Slider.Min + (Slider.Max - Slider.Min) * Alpha.X)
+	end)
+
+	TIS(ZB7.Searchable, { Frame = SliderFrame; Text = Slider.Name; Section = self })
+
+	if propertyTable and propertyTable.Flag then
+		Slider.Flag = propertyTable.Flag
+		ZB7.RegisterFlag(Slider.Flag, { Value = Slider.Value; Set = Slider.Set })
+	end
+
+	Slider.Set(Slider.Value)
+	return Slider
+end
+
+ZB7.Elements.Dropdown = function(self: ZB7, propertyTable: {})
+	local Dropdown = Overwrite({
+		Name = "",
+		Options = {},
+		Value = "",
+		Multi = false,
+		Search = false,
+		Callback = function() end,
+	}, propertyTable or {})
+
+	local OptionList = Add("TextButton", { Parent = ZB7._Instance; Name = "Options"; AutoButtonColor = false; AutomaticSize = AS.Y; BackgroundColor3 = RGB(15, 14, 15); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFS(0.3761225640773773, 0.42204996943473816); Size = UFO(253, 0); Text = ""; Visible = false; ZIndex = PopupZ; }) :: TextButton
+	Add("UICorner", { Parent = OptionList; CornerRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = OptionList; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIPadding", { Parent = OptionList; })
+	Add("UIShadow", { Parent = OptionList; BlurRadius = UD(0, 20); Spread = UFO(5, 5); Transparency = 0.65; })
+	Add("UIListLayout", { Parent = OptionList; SortOrder = SO.LayoutOrder; })
+
+	local ButtonFrame = Add("Frame", { Parent = self.Content; Name = "ButtonFrame"; Active = true; AutomaticSize = AS.Y; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFS(1, 0); }) :: Frame
+	local InputFrame = Add("Frame", { Parent = ButtonFrame; Name = "InputFrame"; Active = true; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(0, 18); Selectable = true; Size = UD2(1, 0, 0, 22); }) :: Frame
+	Add("TextLabel", { Parent = ButtonFrame; Name = "Title"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UFO(0, 9); Text = Dropdown.Name; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.2; })
+	Add("UICorner", { Parent = InputFrame; CornerRadius = UD(0, 5); })
+	Add("UIPadding", { Parent = InputFrame; PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); })
+	local Icon = Add("ImageLabel", { Parent = InputFrame; Name = "Icon"; AnchorPoint = V2(1, 0.5); BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Image = "rbxassetid://95865107607162"; ImageTransparency = 0.2; Position = UFS(1, 0.5); ResampleMode = Enum.ResamplerMode.Pixelated; ScaleType = SCL.Fit; Size = UFO(14, 14); }) :: ImageLabel
+	local InputText = Add("TextButton", { Parent = InputFrame; Name = "Input"; BackgroundColor3 = RGB(20, 20, 21); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UD2(1, -24, 1, 0); Text = ""; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.2; TextTruncate = ETT.SplitWord; TextXAlignment = TXA.Left; }) :: TextButton
+
+	local Buttons = {}
+
+	local function GetMultiValue(): { string }
+		if type(Dropdown.Value) ~= "table" then
+			return {}
+		end
+		return Dropdown.Value
+	end
+
+	local function IsSelected(Option: string): boolean
+		if Dropdown.Multi then
+			return TF(GetMultiValue(), Option) ~= nil
+		end
+		return Dropdown.Value == Option
+	end
+
+	local function Highlight()
+		for _, Button in Buttons do
+			local Selected = IsSelected(Button.Text)
+			Tween(Button, {
+				BackgroundTransparency = Selected and 0 or 1;
+				TextTransparency = Selected and 0.15 or 0.45;
+				BackgroundColor3 = Selected and RGB(28, 30, 38) or RGB(20, 20, 21);
+			}, 0.1)
+		end
+	end
+
+	local function Choose(Option: string)
+		if not Dropdown.Multi then
+			Dropdown.Set(Option)
+			Dropdown.Open(false)
+			return
+		end
+
+		local Selected = TC(GetMultiValue())
+		local Index = TF(Selected, Option)
+
+		if Index then
+			TR(Selected, Index)
+		else
+			TIS(Selected, Option)
+		end
+
+		Dropdown.Set(Selected)
+	end
+
+	local SearchBoxDrop = nil
+	if Dropdown.Search then
+		SearchBoxDrop = Add("TextBox", {
+			Parent = OptionList;
+			Name = "SearchBox";
+			BackgroundColor3 = RGB(20, 20, 21);
+			BorderSizePixel = 0;
+			ClearTextOnFocus = false;
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			PlaceholderText = "Search…";
+			PlaceholderColor3 = RGB(255, 255, 255);
+			Text = "";
+			TextColor3 = RGB(255, 255, 255);
+			TextSize = 13;
+			TextTransparency = 0.2;
+			TextXAlignment = TXA.Left;
+			Size = UD2(1, 0, 0, 26);
+			LayoutOrder = -1;
+		})
+		Add("UIPadding", { Parent = SearchBoxDrop; PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); })
+		Add("UICorner", { Parent = SearchBoxDrop; CornerRadius = UD(0, 5); })
+		SearchBoxDrop:GetPropertyChangedSignal("Text"):Connect(function()
+			Build()
+		end)
+	end
+
+	local function Build()
+		for _, Button in Buttons do
+			Button:Destroy()
+		end
+
+		table.clear(Buttons)
+
+		local Filter = SearchBoxDrop and SearchBoxDrop.Text:lower() or ""
+		local VisibleOptions = {}
+		for _, Option in Dropdown.Options do
+			if Filter == "" or tostring(Option):lower():find(Filter, 1, true) then
+				TIS(VisibleOptions, Option)
 			end
-			local d = {}
-			function d:Set(x, silent)
-				x = math.clamp(tonumber(x) or minv, minv, maxv)
-				local m = 10 ^ dec
-				x = math.floor(x * m + 0.5) / m
-				show(x, true)
-				push(x)
-				if not silent then pcall(cb, x) end
+		end
+
+		for Index, Option in VisibleOptions do
+			local Button = Add("TextButton", { Parent = OptionList; Name = Option; AutoButtonColor = false; BackgroundColor3 = RGB(20, 20, 21); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); LayoutOrder = Index; Size = UD2(1, 0, 0, 22); Text = Option; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; TextWrapped = true; TextXAlignment = TXA.Left; }) :: TextButton
+			Add("UIPadding", { Parent = Button; PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); })
+
+			local First = Index == 1
+			local Last = Index == #VisibleOptions
+
+			Add("UICorner", { Parent = Button;
+				TopLeftRadius = First and UD(0, 5) or UD(0, 0);
+				TopRightRadius = First and UD(0, 5) or UD(0, 0);
+				BottomLeftRadius = Last and UD(0, 5) or UD(0, 0);
+				BottomRightRadius = Last and UD(0, 5) or UD(0, 0);
+			})
+
+			Button.MouseEnter:Connect(function()
+				if not IsSelected(Option) then
+					Tween(Button, { BackgroundTransparency = 0.35; BackgroundColor3 = ZB7.Theme.SurfaceAlt }, 0.08)
+				end
+			end)
+			Button.MouseLeave:Connect(function()
+				local Selected = IsSelected(Option)
+				Tween(Button, {
+					BackgroundTransparency = Selected and 0 or 1;
+					BackgroundColor3 = Selected and RGB(28, 30, 38) or RGB(20, 20, 21);
+				}, 0.08)
+			end)
+			Button.Activated:Connect(function()
+				Choose(Option)
+			end)
+
+			TIS(Buttons, Button)
+		end
+
+		Highlight()
+	end
+
+	Dropdown.Set = function(Value: string | { string })
+		if Dropdown.Multi then
+			if type(Value) ~= "table" then
+				Value = Value ~= nil and Value ~= "" and { tostring(Value) } or {}
 			end
-			function d:Get() return cur end
-			r.InputBegan:Connect(function(input)
-				if o.readonly or not isPress(input) then return end
-				if ctx.scroll then ctx.scroll.ScrollingEnabled = false end
-				tween(knob, {Size = UDim2.fromOffset(8, 16)}, 0.08)
-				beginDrag(input, function(p)
-					local rel = math.clamp((p.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-					local x = minv + (maxv - minv) * rel
-					if x ~= cur then d:Set(x) end
-				end, function()
-					if ctx.scroll then ctx.scroll.ScrollingEnabled = true end
-					tween(knob, {Size = UDim2.fromOffset(6, 12)}, 0.08)
+			Dropdown.Value = Value
+			InputText.Text = #Value > 0 and TCC(Value, ", ") or "None"
+		else
+			Dropdown.Value = Value
+			InputText.Text = tostring(Value or "")
+		end
+
+		if Dropdown.Flag then
+			ZB7.Flags[Dropdown.Flag] = ZB7.Flags[Dropdown.Flag] or {}
+			ZB7.Flags[Dropdown.Flag].Value = Dropdown.Value
+			ZB7.Flags[Dropdown.Flag].Set = Dropdown.Set
+		end
+
+		Highlight()
+		Dropdown.Callback(Dropdown.Value)
+	end
+
+	Dropdown.UpdateOptions = function(NewOptions: { string })
+		Dropdown.Options = NewOptions
+		Build()
+
+		if Dropdown.Multi then
+			local Kept = {}
+			local Current = type(Dropdown.Value) == "table" and Dropdown.Value or {}
+			for _, Option in Current do
+				if TF(NewOptions, Option) then
+					TIS(Kept, Option)
+				end
+			end
+
+			Dropdown.Set(Kept)
+		elseif not TF(NewOptions, Dropdown.Value) then
+			Dropdown.Set(NewOptions[1] or "")
+		end
+	end
+
+	Dropdown.Frame = OptionList
+	Dropdown.Button = ButtonFrame
+
+	Dropdown.Close = function()
+		Dropdown.Open(false)
+	end
+
+	Dropdown.Open = function(State: boolean?)
+		if State == nil then
+			State = not OptionList.Visible
+		end
+
+		if State then
+			ClaimPopup(Dropdown)
+
+			OptionList.Size = UFO(InputFrame.AbsoluteSize.X, 0)
+
+			local Target = UFO(
+				InputFrame.AbsolutePosition.X,
+				InputFrame.AbsolutePosition.Y + InputFrame.AbsoluteSize.Y + 4
+			)
+
+			OptionList.Position = Target - UFO(0, 8)
+			OptionList.Visible = true
+			Tween(OptionList, { Position = Target }, 0.22, ES.Quint)
+		else
+			OptionList.Visible = false
+			ReleasePopup(Dropdown)
+		end
+
+		Tween(Icon, { Rotation = State and 180 or 0 }, 0.18)
+	end
+
+	local LastToggle = 0
+
+	local function Activate()
+		if os.clock() - LastToggle < 0.18 then
+			return
+		end
+		LastToggle = os.clock()
+
+		Dropdown.Open(not OptionList.Visible)
+	end
+
+	for _, Object in { ButtonFrame, InputFrame } do
+		Object.InputBegan:Connect(function(Input)
+			if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then
+				return
+			end
+			Activate()
+		end)
+	end
+
+	InputText.Activated:Connect(Activate)
+
+	TIS(ZB7.Searchable, { Frame = ButtonFrame; Text = Dropdown.Name; Section = self })
+
+	Build()
+
+	if propertyTable and propertyTable.Flag then
+		Dropdown.Flag = propertyTable.Flag
+		ZB7.RegisterFlag(Dropdown.Flag, { Value = Dropdown.Value; Set = Dropdown.Set })
+	end
+
+	if Dropdown.Multi then
+
+		Dropdown.Set(type(Dropdown.Value) == "table" and Dropdown.Value or {})
+	else
+		Dropdown.Set(Dropdown.Value ~= "" and Dropdown.Value or Dropdown.Options[1] or "")
+	end
+
+	return Dropdown
+end
+
+ZB7.Elements.Input = function(self: ZB7, propertyTable: {})
+	local Input = Overwrite({
+		Name = "",
+		Value = "",
+		Placeholder = "",
+		Callback = function() end,
+	}, propertyTable or {})
+
+	local TextBox = Add("Frame", { Parent = self.Content; Name = "TextBox"; AutomaticSize = AS.Y; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFS(1, 0); }) :: Frame
+	local InputFrame = Add("Frame", { Parent = TextBox; Name = "InputFrame"; Active = true; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(0, 18); Selectable = true; Size = UD2(1, 0, 0, 22); }) :: Frame
+	Add("TextLabel", { Parent = TextBox; Name = "Title"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UFO(0, 9); Text = Input.Name; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.2; })
+	local Box = Add("TextBox", { Parent = InputFrame; Name = "Input"; BackgroundColor3 = RGB(20, 20, 21); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; ClearTextOnFocus = false; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); PlaceholderColor3 = RGB(255, 255, 255); PlaceholderText = Input.Placeholder; Size = UD2(1, -24, 1, 0); Text = Input.Value; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.2; TextTruncate = ETT.SplitWord; TextXAlignment = TXA.Left; }) :: TextBox
+	Add("ImageLabel", { Parent = InputFrame; Name = "Icon"; AnchorPoint = V2(1, 0.5); BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Image = "rbxassetid://96386750273341"; ImageTransparency = 0.2; Position = UFS(1, 0.5); ResampleMode = Enum.ResamplerMode.Pixelated; Size = UFO(14, 14); })
+	Add("UIPadding", { Parent = InputFrame; PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); })
+	Add("UICorner", { Parent = InputFrame; CornerRadius = UD(0, 5); })
+
+	Input.Set = function(Value: string)
+		Input.Value = Value
+		Box.Text = Value
+
+		Input.Callback(Value)
+	end
+
+	Box.FocusLost:Connect(function()
+		Input.Set(Box.Text)
+	end)
+
+	InputFrame.InputBegan:Connect(function(InputObject)
+		if InputObject.UserInputType ~= UIT.MouseButton1 and InputObject.UserInputType ~= UIT.Touch then
+			return
+		end
+
+		Box:CaptureFocus()
+	end)
+
+	if propertyTable and propertyTable.Flag then
+		Input.Flag = propertyTable.Flag
+		ZB7.RegisterFlag(Input.Flag, { Value = Input.Value; Set = Input.Set })
+	end
+
+	TIS(ZB7.Searchable, { Frame = TextBox; Text = Input.Name; Section = self })
+	return Input
+end
+
+ZB7.Elements.Button = function(self: ZB7, propertyTable: {})
+	local Button = Overwrite({
+		Name = "Button";
+		Callback = function() end;
+		Height = 30;
+		Width = 1;
+	}, propertyTable or {})
+
+	local Width = typeof(Button.Width) == "number" and MC(Button.Width, 0.2, 1) or 1
+
+	local ParentFrame = self.Content
+	if Width < 0.999 then
+		if not self._ButtonRow or self._ButtonRowRemain < Width - 0.001 then
+			self._ButtonRow = Add("Frame", {
+				Parent = self.Content;
+				Name = "ButtonRow";
+				BackgroundTransparency = 1;
+				BorderSizePixel = 0;
+				Size = UD2(1, 0, 0, Button.Height);
+			})
+			Add("UIListLayout", {
+				Parent = self._ButtonRow;
+				FillDirection = FD.Horizontal;
+				Padding = UD(0, 8);
+				SortOrder = SO.LayoutOrder;
+			})
+			self._ButtonRowRemain = 1
+		end
+		ParentFrame = self._ButtonRow
+		self._ButtonRowRemain = self._ButtonRowRemain - Width
+		if self._ButtonRowRemain <= 0.05 then
+			self._ButtonRow = nil
+			self._ButtonRowRemain = 0
+		end
+	else
+		self._ButtonRow = nil
+		self._ButtonRowRemain = 0
+	end
+
+	local Frame = Add("Frame", {
+		Parent = ParentFrame;
+		Name = "ButtonFrame";
+		BackgroundTransparency = 1;
+		BorderSizePixel = 0;
+		Size = UD2(Width, Width < 1 and -4 or 0, 1, 0);
+	})
+	if Width >= 0.999 then
+		Frame.Size = UD2(1, 0, 0, Button.Height)
+	end
+
+	local Click = Add("TextButton", {
+		Parent = Frame;
+		Name = "Click";
+		AutoButtonColor = false;
+		BackgroundColor3 = RGB(22, 22, 24);
+		BorderSizePixel = 0;
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Size = UFS(1, 1);
+		Text = Button.Name;
+		TextColor3 = RGB(255, 255, 255);
+		TextSize = 13;
+		TextTransparency = 0.12;
+	})
+	Add("UICorner", { Parent = Click; CornerRadius = UD(0, 6); })
+	local BtnStroke = Add("UIStroke", { Parent = Click; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.Border; })
+	ZB7.ThemeLink(BtnStroke, "Color", "Border")
+	local Grad = Add("UIGradient", {
+		Parent = Click;
+		Color = CS{ CSK(0, ZB7.Theme.AccentDark), CSK(1, ZB7.Theme.Accent) };
+		Rotation = -90;
+		Enabled = false;
+	})
+	ZB7.ThemeLink(Grad, "Gradient", "AccentDark", "Accent")
+	ZB7.ThemeLink(Click, "BackgroundColor3", "SurfaceAlt")
+
+	Click.MouseEnter:Connect(function()
+		Grad.Enabled = true
+		Tween(Click, { BackgroundColor3 = RGB(255, 255, 255); TextColor3 = RGB(12, 12, 14); TextTransparency = 0 }, 0.12)
+	end)
+	Click.MouseLeave:Connect(function()
+		Grad.Enabled = false
+		Tween(Click, { BackgroundColor3 = ZB7.Theme.SurfaceAlt; TextColor3 = ZB7.Theme.Text; TextTransparency = 0.12 }, 0.12)
+	end)
+	Click.Activated:Connect(function()
+		Button.Callback()
+	end)
+
+	Button.SetText = function(Text: string)
+		Button.Name = Text
+		Click.Text = Text
+	end
+	Button.Frame = Frame
+	Button.Click = Click
+
+	TIS(ZB7.Searchable, { Frame = Frame; Text = Button.Name; Section = self })
+	return Button
+end
+
+ZB7.Elements.Paragraph = function(self: ZB7, propertyTable: {})
+	local Paragraph = Overwrite({
+		Title = "";
+		Body = "";
+	}, propertyTable or {})
+
+	local Frame = Add("Frame", {
+		Parent = self.Content;
+		Name = "Paragraph";
+		AutomaticSize = AS.Y;
+		BackgroundTransparency = 1;
+		BorderSizePixel = 0;
+		Size = UFS(1, 0);
+	})
+	if Paragraph.Title ~= "" then
+		Add("TextLabel", {
+			Parent = Frame;
+			BackgroundTransparency = 1;
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Size = UD2(1, 0, 0, 16);
+			Text = Paragraph.Title;
+			TextColor3 = RGB(255, 255, 255);
+			TextSize = 13;
+			TextTransparency = 0.15;
+			TextXAlignment = TXA.Left;
+		})
+	end
+	local Body = Add("TextLabel", {
+		Parent = Frame;
+		BackgroundTransparency = 1;
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Position = Paragraph.Title ~= "" and UFO(0, 18) or UFO(0, 0);
+		AutomaticSize = AS.Y;
+		Size = UD2(1, 0, 0, 0);
+		Text = Paragraph.Body;
+		TextColor3 = RGB(255, 255, 255);
+		TextSize = 12;
+		TextTransparency = 0.45;
+		TextWrapped = true;
+		TextXAlignment = TXA.Left;
+		TextYAlignment = TYA.Top;
+	})
+	Paragraph.Frame = Frame
+	Paragraph.SetBody = function(Text: string)
+		Paragraph.Body = Text
+		Body.Text = Text
+	end
+	Paragraph.SetTitle = function(Text: string)
+		Paragraph.Title = Text
+	end
+
+	TIS(ZB7.Searchable, { Frame = Frame; Text = Paragraph.Title .. " " .. Paragraph.Body; Section = self })
+	return Paragraph
+end
+
+ZB7.SubElements.Toggle = function(self: ZB7, propertyTable: {})
+	local Toggle = Overwrite({
+		State = false,
+		Callback = function() end
+	}, propertyTable or {})
+
+	local Button = Add("TextButton", { Parent = self.LeftContent; Name = "Toggle"; AutoButtonColor = false; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Size = UFO(28, 14); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextButton
+	local Indicator = Add("Frame", { Parent = Button; Name = "Indicator"; AnchorPoint = V2(1, 0.5); BackgroundColor3 = RGB(0, 0, 0); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UD2(1, -3, 0.5, 0); Size = UFO(10, 10); ZIndex = 2; }) :: Frame
+	local Overlay = Add("Frame", { Parent = Button; Name = "Overlay"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFS(1, 1); }) :: Frame
+	Add("UICorner", { Parent = Button; CornerRadius = UD(0, 6); })
+	Add("UICorner", { Parent = Indicator; CornerRadius = UD(1, 0); })
+	Add("UICorner", { Parent = Overlay; CornerRadius = UD(0, 6); })
+	local ToggleGrad = Add("UIGradient", { Parent = Overlay; Color = CS{ CSK(0, ZB7.Theme.AccentDark), CSK(1, ZB7.Theme.Accent) }; Rotation = -90; })
+	ZB7.ThemeLink(ToggleGrad, "Gradient", "AccentDark", "Accent")
+
+	Toggle.Set = function(state: boolean?, Silent: boolean?)
+		state = state or not Toggle.State
+		Toggle.State = state
+
+		Tween(Overlay, { BackgroundTransparency = state and 0 or 1 }, 0.1)
+		Tween(Indicator, { Position = state and UD2(1, -3, 0.5, 0) or UD2(0, 3, 0.5, 0), AnchorPoint = state and V2(1, 0.5) or V2(0, 0.5)}, 0.1)
+
+		if Toggle.Flag then
+			ZB7.Flags[Toggle.Flag] = ZB7.Flags[Toggle.Flag] or {}
+			ZB7.Flags[Toggle.Flag].Value = state
+			ZB7.Flags[Toggle.Flag].Set = Toggle.Set
+		end
+
+		if not Silent and ZB7.NotifyToggles and ZB7.Notify then
+			local Label = self.Text or Toggle.Flag or "Toggle"
+			ZB7.Notify({
+				Title = Label;
+				Text = state and "Enabled" or "Disabled";
+				Type = state and "Success" or "Info";
+				Duration = 1.6;
+			})
+		end
+
+		Toggle.Callback(state)
+	end
+
+	if propertyTable and propertyTable.Flag then
+		Toggle.Flag = propertyTable.Flag
+		ZB7.RegisterFlag(Toggle.Flag, { Value = Toggle.State; Set = Toggle.Set })
+	end
+
+	Button.Activated:Connect(function()
+		Toggle.Set()
+	end)
+
+	Toggle.Set(Toggle.State, true)
+	return Toggle
+end
+
+ZB7.SubElements.Keybind = function(self: ZB7, propertyTable: {})
+	local Keybind = Overwrite({
+		Title = "",
+		State = false,
+		Type = "Toggle",
+		Callback = function() end,
+	}, propertyTable or {})
+
+	local Settings = Add("ImageButton", { Parent = self.RightContent; Name = "Settings"; AutoButtonColor = false; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Image = "rbxassetid://132030186847627"; ImageTransparency = 0.5; ResampleMode = Enum.ResamplerMode.Pixelated; Size = UFO(15, 15); }) :: ImageButton
+	Keybind.Settings = Settings
+
+	local Popup = Add("Frame", { Parent = ZB7._Instance; Name = "Popup"; Active = true; BackgroundColor3 = RGB(9, 8, 8); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFS(0.3753760755062103, 0.30920326709747314); Size = UFO(180, 119); Visible = false; ZIndex = PopupZ; }) :: Frame
+	Keybind.Frame = Popup
+
+	Add("TextButton", { Parent = Popup; Name = "Catcher"; AutoButtonColor = false; BackgroundTransparency = 1; BorderSizePixel = 0; Size = UFS(1, 1); Text = ""; })
+	local Header = Add("Frame", { Parent = Popup; Name = "Header"; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(1, 0, 0, 35); }) :: Frame
+	local Page = Add("Frame", { Parent = Popup; Name = "Page"; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(0, 35); Size = UD2(1, 0, 1, -35); }) :: Frame
+	local KeyButton = Add("TextButton", { Parent = Page; Name = "KeyButton"; AutoButtonColor = false; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UD2(1, 0, 0, 25); Text = ""; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; }) :: TextButton
+	local Options = Add("Frame", { Parent = Page; Name = "Options"; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(0, 35); Size = UD2(1, 0, 1, -35); }) :: Frame
+	local HoldButton = Add("TextButton", { Parent = Options; Name = "HoldButton"; AutoButtonColor = false; AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Size = UFS(0, 1); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextButton
+	local ToggleButton = Add("TextButton", { Parent = Options; Name = "ToggleButton"; AutoButtonColor = false; AutomaticSize = AS.X; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Size = UFS(0, 1); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextButton
+	Add("UICorner", { Parent = Popup; CornerRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = Popup; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIShadow", { Parent = Popup; BlurRadius = UD(0, 20); Spread = UFO(5, 5); Transparency = 0.65; })
+	Add("UICorner", { Parent = Header; BottomLeftRadius = UD(0, 0); BottomRightRadius = UD(0, 0); TopLeftRadius = UD(0, 5); TopRightRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = Header; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIPadding", { Parent = Header; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); PaddingTop = UD(0, 10); })
+	Add("UIListLayout", { Parent = Header; FillDirection = FD.Horizontal; HorizontalFlex = UFA.SpaceBetween; SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	Add("TextLabel", { Parent = Header; Name = "Label"; AnchorPoint = V2(0, 0.5); AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UD2(0, 38, 0.5, 0); Size = UFO(0, 9); Text = Keybind.Title ~= "" and Keybind.Title or self.Text; TextColor3 = RGB(255, 255, 255); TextSize = 13; })
+	local CloseButton = Add("ImageButton", { Parent = Header; Name = "CloseButton"; AutoButtonColor = false; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Image = "rbxassetid://76308464050634"; Size = UFO(15, 15); }) :: ImageButton
+	Add("UIStroke", { Parent = KeyButton; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UICorner", { Parent = KeyButton; CornerRadius = UD(0, 5); })
+	Add("UIPadding", { Parent = Page; PaddingBottom = UD(0, 12); PaddingLeft = UD(0, 12); PaddingRight = UD(0, 12); PaddingTop = UD(0, 12); })
+	Add("UIListLayout", { Parent = Options; FillDirection = FD.Horizontal; HorizontalAlignment = HFA.Center; HorizontalFlex = UFA.Fill; Padding = UD(0, 10); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	local HoldLabel = Add("TextLabel", { Parent = HoldButton; Name = "Label"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UFS(1, 1); Text = "Hold"; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextLabel
+	Add("UIPadding", { Parent = HoldButton; PaddingLeft = UD(0, 14); PaddingRight = UD(0, 14); })
+	Add("UICorner", { Parent = HoldButton; CornerRadius = UD(0, 5); })
+	local HoldGradient = Add("UIGradient", { Parent = HoldButton; Color = CS{ CSK(0, RGB(78, 88, 129)), CSK(1, RGB(138, 156, 229)) }; Rotation = -90; }) :: UIGradient
+	local ToggleGradient = Add("UIGradient", { Parent = ToggleButton; Color = CS{ CSK(0, RGB(78, 88, 129)), CSK(1, RGB(138, 156, 229)) }; Enabled = false; Rotation = -90; }) :: UIGradient
+	local ToggleLabel = Add("TextLabel", { Parent = ToggleButton; Name = "Label"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UFS(1, 1); Text = "Toggle"; TextColor3 = RGB(255, 255, 255); TextSize = 14; TextTransparency = 0.5; }) :: TextLabel
+	Add("UIPadding", { Parent = ToggleButton; PaddingLeft = UD(0, 14); PaddingRight = UD(0, 14); })
+	Add("UICorner", { Parent = ToggleButton; CornerRadius = UD(0, 5); })
+
+	local Listening = false
+
+	local function Format(Key: EnumItem?): string
+		if not Key then
+			return "—"
+		end
+		return Keys[Key.Name] or Key.Name
+	end
+
+	local function Matches(Input: InputObject): boolean
+		return Keybind.Key ~= nil and (Input.KeyCode == Keybind.Key or Input.UserInputType == Keybind.Key)
+	end
+
+	Keybind.Set = function(Key: EnumItem?)
+		Keybind.Key = Key
+		KeyButton.Text = Format(Key)
+		local Title = Keybind.Title ~= "" and Keybind.Title or (self.Text or "Keybind")
+		ZB7.KeybindRegistry = ZB7.KeybindRegistry or {}
+		ZB7.KeybindRegistry[Title] = {
+			Name = Title;
+			KeyText = Format(Key);
+			Active = Keybind.State == true;
+			Mode = Keybind.Type or "Toggle";
+		}
+		ZB7.UpdateKeybindList(Title, Format(Key), Keybind.State, Keybind.Type)
+	end
+
+	Keybind.SetType = function(Type: string)
+		Keybind.Type = Type
+		local Held = Type == "Hold"
+
+		local function Mode(Button: TextButton, Gradient: UIGradient, Label: TextLabel, Active: boolean)
+			if Active then
+				Gradient.Enabled = true
+			end
+
+			local Fade = Tween(Button, { BackgroundColor3 = Active and RGB(255, 255, 255) or RGB(20, 20, 21) }, 0.15)
+			Tween(Label, { TextColor3 = Active and RGB(0, 0, 0) or RGB(255, 255, 255); TextTransparency = Active and 0 or 0.5 }, 0.15)
+
+			if not Active then
+				Fade.Completed:Once(function()
+
+					if Keybind.Type == Type then
+						Gradient.Enabled = false
+					end
+				end)
+			end
+		end
+
+		Mode(HoldButton, HoldGradient, HoldLabel, Held)
+		Mode(ToggleButton, ToggleGradient, ToggleLabel, not Held)
+
+		if Held and Keybind.State then
+			Keybind.State = false
+			Keybind.Callback(false)
+		end
+	end
+
+	Keybind.Close = function()
+		Keybind.Open(false)
+	end
+
+	Keybind.Open = function(State: boolean?)
+		if State == nil then
+			State = not Popup.Visible
+		end
+
+		if State then
+			ClaimPopup(Keybind)
+
+			local Target = UFO(
+				Settings.AbsolutePosition.X + Settings.AbsoluteSize.X - Popup.AbsoluteSize.X,
+				Settings.AbsolutePosition.Y + Settings.AbsoluteSize.Y + 8
+			)
+
+			Popup.Position = Target - UFO(0, 10)
+			Popup.Visible = true
+			Tween(Popup, { Position = Target }, 0.25, ES.Quint)
+		else
+			Listening = false
+			Keybind.Set(Keybind.Key)
+			Popup.Visible = false
+			ReleasePopup(Keybind)
+		end
+
+		Tween(Settings, { ImageTransparency = State and 0 or 0.5 }, 0.15)
+	end
+
+	KeyButton.Activated:Connect(function()
+		Listening = true
+		KeyButton.Text = "..."
+	end)
+
+	HoldButton.Activated:Connect(function()
+		Keybind.SetType("Hold")
+	end)
+
+	ToggleButton.Activated:Connect(function()
+		Keybind.SetType("Toggle")
+	end)
+
+	Settings.Activated:Connect(function()
+		Keybind.Open()
+	end)
+
+	CloseButton.Activated:Connect(function()
+		Keybind.Open(false)
+	end)
+
+	UserInputService.InputBegan:Connect(function(Input, GameProcessed)
+		if Listening then
+
+			if Input.UserInputType == UIT.MouseButton1 and KeyButton.GuiState ~= EGS.Idle then
+				return
+			end
+
+			Listening = false
+
+			if Input.KeyCode == EKC.Backspace or Input.KeyCode == EKC.Escape then
+				Keybind.Set(nil)
+			elseif Input.UserInputType == UIT.Keyboard then
+				Keybind.Set(Input.KeyCode)
+			elseif Input.UserInputType == UIT.MouseButton1 or Input.UserInputType == UIT.MouseButton2 or Input.UserInputType == UIT.MouseButton3 then
+				Keybind.Set(Input.UserInputType)
+			else
+				Keybind.Set(Keybind.Key)
+			end
+
+			return
+		end
+
+		if GameProcessed or not Matches(Input) then
+			return
+		end
+
+		Keybind.State = Keybind.Type == "Hold" or not Keybind.State
+		local Title = Keybind.Title ~= "" and Keybind.Title or (self.Text or "Keybind")
+		ZB7.KeybindRegistry = ZB7.KeybindRegistry or {}
+		if ZB7.KeybindRegistry[Title] then
+			ZB7.KeybindRegistry[Title].Active = Keybind.State == true
+			ZB7.KeybindRegistry[Title].Mode = Keybind.Type or "Toggle"
+		end
+		ZB7.UpdateKeybindList(Title, Format(Keybind.Key), Keybind.State, Keybind.Type)
+		Keybind.Callback(Keybind.State)
+	end)
+
+	UserInputService.InputEnded:Connect(function(Input)
+		if Keybind.Type ~= "Hold" or not Keybind.State or not Matches(Input) then
+			return
+		end
+
+		Keybind.State = false
+		local Title = Keybind.Title ~= "" and Keybind.Title or (self.Text or "Keybind")
+		ZB7.KeybindRegistry = ZB7.KeybindRegistry or {}
+		if ZB7.KeybindRegistry[Title] then
+			ZB7.KeybindRegistry[Title].Active = false
+		end
+		ZB7.UpdateKeybindList(Title, Format(Keybind.Key), false, Keybind.Type)
+		Keybind.Callback(false)
+	end)
+
+	BindDrag(Popup, Header)
+
+	if propertyTable and propertyTable.Flag then
+		Keybind.Flag = propertyTable.Flag
+		ZB7.RegisterFlag(Keybind.Flag, { Value = Keybind.Key; Set = Keybind.Set })
+	end
+
+	Keybind.SetType(Keybind.Type)
+	Keybind.Set(Keybind.Key)
+
+	task.defer(function()
+		local Title = Keybind.Title ~= "" and Keybind.Title or (self.Text or "Keybind")
+		ZB7.UpdateKeybindList(Title, Format(Keybind.Key), false, Keybind.Type)
+	end)
+	return Keybind
+end
+
+ZB7.SubElements.Colorpicker = function(self: ZB7, propertyTable: {})
+	local Colorpicker = Overwrite({
+		Title = "",
+		Color = RGB(255, 0, 0),
+		Transparency = 0,
+		Callback = function() end,
+	}, propertyTable or {})
+
+	local Hue, Saturation, Value = Colorpicker.Color:ToHSV()
+
+	local Button = Add("TextButton", { Parent = self.RightContent; Name = "Button"; AutoButtonColor = false; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Size = UFO(15, 15); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextButton
+	Add("UICorner", { Parent = Button; CornerRadius = UD(0, 7); })
+	Add("UIGradient", { Parent = Button; Color = CS{ CSK(0, RGB(163, 163, 163)), CSK(1, RGB(255, 255, 255)) }; Rotation = -90; })
+
+	Colorpicker.Button = Button
+
+	local ColorpickerFrame = Add("Frame", { Parent = ZB7._Instance; Name = "ColorpickerFrame"; Active = true; AutomaticSize = AS.Y; BackgroundColor3 = RGB(9, 8, 8); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFS(0.3759043514728546, 0.058557264506816864); Size = UFO(199, 0); Visible = false; ZIndex = PopupZ; }) :: Frame
+	Colorpicker.Frame = ColorpickerFrame
+
+	Add("TextButton", { Parent = ColorpickerFrame; Name = "Catcher"; AutoButtonColor = false; BackgroundTransparency = 1; BorderSizePixel = 0; Size = UFS(1, 1); Text = ""; })
+	local Header = Add("Frame", { Parent = ColorpickerFrame; Name = "Header"; BackgroundColor3 = RGB(20, 20, 21); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(1, 0, 0, 35); }) :: Frame
+
+	local Page = Add("Frame", { Parent = ColorpickerFrame; Name = "Page"; AutomaticSize = AS.Y; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(0, 35); Size = UD2(1, 0, 0, 0); }) :: Frame
+	local SaturationBox = Add("Frame", { Parent = Page; Name = "SaturationBox"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(1, 0, 0, 175); }) :: Frame
+	local ValueOverlay = Add("Frame", { Parent = SaturationBox; Name = "ValueOverlay"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFS(1, 1); }) :: Frame
+	local SaturationCursor = Add("TextButton", { Parent = SaturationBox; Name = "SaturationCursor"; AnchorPoint = V2(0.5, 0.5); AutoButtonColor = false; BackgroundColor3 = RGB(255, 0, 0); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Position = UFS(1, 0); Size = UFO(10, 10); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; }) :: TextButton
+	local HueSlider = Add("Frame", { Parent = Page; Name = "HueSlider"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(1, 0, 0, 12); }) :: Frame
+	local HueCursor = Add("Frame", { Parent = HueSlider; Name = "HueCursor"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(0, -2); Size = UD2(0, 10, 1, 4); }) :: Frame
+	local AlphaSlider = Add("Frame", { Parent = Page; Name = "AlphaSlider"; BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(1, 0, 0, 12); }) :: Frame
+	local AlphaCursor = Add("Frame", { Parent = AlphaSlider; Name = "AlphaCursor"; AnchorPoint = V2(1, 0); BackgroundColor3 = RGB(255, 255, 255); BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UD2(1, 0, 0, -2); Size = UD2(0, 10, 1, 4); }) :: Frame
+	Add("UICorner", { Parent = ColorpickerFrame; CornerRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = ColorpickerFrame; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIShadow", { Parent = ColorpickerFrame; BlurRadius = UD(0, 20); Spread = UFO(5, 5); Transparency = 0.65; })
+	Add("UICorner", { Parent = Header; BottomLeftRadius = UD(0, 0); BottomRightRadius = UD(0, 0); TopLeftRadius = UD(0, 5); TopRightRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = Header; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIPadding", { Parent = Header; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); PaddingTop = UD(0, 10); })
+	Add("UIListLayout", { Parent = Header; FillDirection = FD.Horizontal; HorizontalFlex = UFA.SpaceBetween; SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	Add("TextLabel", { Parent = Header; Name = "Label"; AnchorPoint = V2(0, 0.5); AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UD2(0, 38, 0.5, 0); Size = UFO(0, 9); Text = Colorpicker.Title ~= "" and Colorpicker.Title or self.Text; TextColor3 = RGB(255, 255, 255); TextSize = 13; })
+	local CloseButton = Add("ImageButton", { Parent = Header; Name = "CloseButton"; AutoButtonColor = false; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Image = "rbxassetid://76308464050634"; Size = UFO(15, 15); }) :: ImageButton
+	Add("UIPadding", { Parent = Page; PaddingBottom = UD(0, 12); PaddingLeft = UD(0, 12); PaddingRight = UD(0, 12); PaddingTop = UD(0, 12); })
+	Add("UICorner", { Parent = SaturationBox; CornerRadius = UD(0, 5); })
+	Add("UIGradient", { Parent = ValueOverlay; Color = CS{ CSK(0, RGB(0, 0, 0)), CSK(1, RGB(0, 0, 0)) }; Rotation = -90; Transparency = NS{ NSK(0, 0), NSK(1, 1) }; })
+	Add("UICorner", { Parent = ValueOverlay; CornerRadius = UD(0, 4); })
+	local SaturationGradient = Add("UIGradient", { Parent = SaturationBox; Color = CS{ CSK(0, RGB(255, 255, 255)), CSK(1, RGB(255, 0, 0)) }; }) :: UIGradient
+	Add("UIStroke", { Parent = SaturationBox; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UICorner", { Parent = SaturationCursor; CornerRadius = UD(1, 0); })
+	Add("UIShadow", { Parent = SaturationCursor; BlurRadius = UD(0, 5); Spread = UFO(5, 5); Transparency = 0.48; })
+	Add("UIStroke", { Parent = SaturationCursor; ApplyStrokeMode = ASM.Border; Color = RGB(255, 255, 255); })
+	Add("UIListLayout", { Parent = Page; Padding = UD(0, 10); SortOrder = SO.LayoutOrder; })
+	Add("UICorner", { Parent = HueSlider; CornerRadius = UD(0, 5); })
+	Add("UICorner", { Parent = HueCursor; CornerRadius = UD(0, 3); })
+	Add("UIShadow", { Parent = HueCursor; BlurRadius = UD(0, 5); Spread = UFO(5, 5); Transparency = 0.48; })
+	Add("UIGradient", { Parent = HueSlider; Color = CS{ CSK(0, RGB(255, 0, 1)), CSK(0.167, RGB(255, 0, 255)), CSK(0.333, RGB(0, 0, 255)), CSK(0.5, RGB(0, 255, 225)), CSK(0.667, RGB(0, 255, 0)), CSK(0.833, RGB(255, 255, 0)), CSK(1, RGB(255, 0, 0)) }; Transparency = NS{ NSK(0, 0), NSK(0.481, 0.29374998807907104), NSK(1, 0) }; })
+	Add("UICorner", { Parent = AlphaSlider; CornerRadius = UD(0, 5); })
+	Add("UICorner", { Parent = AlphaCursor; CornerRadius = UD(0, 3); })
+	Add("UIShadow", { Parent = AlphaCursor; BlurRadius = UD(0, 5); Spread = UFO(5, 5); Transparency = 0.48; })
+	local AlphaGradient = Add("UIGradient", { Parent = AlphaSlider; Color = CS{ CSK(0, RGB(255, 255, 255)), CSK(1, RGB(255, 0, 0)) }; }) :: UIGradient
+
+	local function Update()
+		Colorpicker.Color = HSV(Hue, Saturation, Value)
+
+		SaturationGradient.Color = CS{ CSK(0, RGB(255, 255, 255)), CSK(1, HSV(Hue, 1, 1)) }
+		AlphaGradient.Color = CS{ CSK(0, RGB(255, 255, 255)), CSK(1, Colorpicker.Color) }
+
+		Tween(SaturationCursor, { Position = UFS(Saturation, 1 - Value), BackgroundColor3 = Colorpicker.Color }, 0.08)
+		Tween(HueCursor, { AnchorPoint = V2(1 - Hue, 0), Position = UD2(1 - Hue, 0, 0, -2) }, 0.08)
+		Tween(AlphaCursor, { AnchorPoint = V2(1 - Colorpicker.Transparency, 0), Position = UD2(1 - Colorpicker.Transparency, 0, 0, -2) }, 0.08)
+
+		Tween(Button, { BackgroundColor3 = Colorpicker.Color, BackgroundTransparency = Colorpicker.Transparency }, 0.15)
+
+		if Colorpicker.Flag and ZB7.Flags[Colorpicker.Flag] then
+			ZB7.Flags[Colorpicker.Flag].Value = Colorpicker.Color
+			ZB7.Flags[Colorpicker.Flag].Transparency = Colorpicker.Transparency
+		end
+
+		Colorpicker.Callback(Colorpicker.Color, Colorpicker.Transparency)
+	end
+
+	Colorpicker.Set = function(Color: Color3?, Transparency: number?)
+		if Color then
+			Hue, Saturation, Value = Color:ToHSV()
+		end
+
+		Colorpicker.Transparency = MC(Transparency or Colorpicker.Transparency, 0, 1)
+		Update()
+	end
+
+	Colorpicker.Close = function()
+		Colorpicker.Toggle(false)
+	end
+
+	Colorpicker.Toggle = function(State: boolean?)
+		if State == nil then
+			State = not ColorpickerFrame.Visible
+		end
+
+		if State then
+			ClaimPopup(Colorpicker)
+
+			local Target = UFO(
+				Button.AbsolutePosition.X + Button.AbsoluteSize.X - ColorpickerFrame.AbsoluteSize.X,
+				Button.AbsolutePosition.Y + Button.AbsoluteSize.Y + 8
+			)
+
+			ColorpickerFrame.Position = Target - UFO(0, 10)
+			ColorpickerFrame.Visible = true
+			Tween(ColorpickerFrame, { Position = Target }, 0.25, ES.Quint)
+		else
+			ColorpickerFrame.Visible = false
+			ReleasePopup(Colorpicker)
+		end
+	end
+
+	BindSlider(HueSlider, function(Alpha)
+		Hue = 1 - Alpha.X
+		Update()
+	end)
+
+	BindSlider(SaturationBox, function(Alpha)
+		Saturation, Value = Alpha.X, 1 - Alpha.Y
+		Update()
+	end)
+
+	BindSlider(AlphaSlider, function(Alpha)
+		Colorpicker.Transparency = 1 - Alpha.X
+		Update()
+	end)
+
+	Button.Activated:Connect(function()
+		Colorpicker.Toggle()
+	end)
+
+	CloseButton.Activated:Connect(function()
+		Colorpicker.Toggle(false)
+	end)
+
+	BindDrag(ColorpickerFrame, Header)
+
+	if propertyTable and propertyTable.Flag then
+		Colorpicker.Flag = propertyTable.Flag
+		ZB7.RegisterFlag(Colorpicker.Flag, {
+			Value = Colorpicker.Color;
+			Transparency = Colorpicker.Transparency;
+			Set = Colorpicker.Set;
+		})
+	end
+
+	Colorpicker.Set(Colorpicker.Color, Colorpicker.Transparency)
+	return Colorpicker
+end
+
+ZB7._Instance = Add("ScreenGui", { Parent = RunService:IsStudio() and Client.PlayerGui or Services:GetService("CoreGui"); Name = "Window"; ZIndexBehavior = ZIB.Sibling; }) :: ScreenGui
+
+if Add == nil or Overwrite == nil or ZB7 == nil then
+        error("[zb7 GameContent] Wrong paste location: paste this entire block inside the zb7 library file, above the Window constructor. It depends on file-local helpers that only exist inside that script.", 0)
+end
+
+do
+
+        local function Field(T: {}, ...): any
+                for _, K in ({ ... }) do
+                        local V = T[K]
+                        if V ~= nil then
+                                return V
+                        end
+                end
+                return nil
+        end
+
+        local CardH = 128
+        local CardImageSize = 44
+        local LineSlots = 4
+
+        ZB7.Elements.Asset = function(self: ZB7, propertyTable: {})
+                local Asset = Overwrite({
+                        Name = "",
+                        Items = {},
+                        Columns = 4,
+                        Multi = false,
+                        MaxHeight = 240,
+                        Value = nil,
+                        Callback = function() end,
+                }, propertyTable or {})
+
+                Asset.Columns = MC(MR(tonumber(Asset.Columns) or 4), 1, 8)
+                Asset.MaxHeight = MC(tonumber(Asset.MaxHeight) or 240, 60, 2000)
+                if Asset.Multi == nil then Asset.Multi = false end
+
+                local function NormalizeItems(Raw: any): { any }
+                        local Out = {}
+                        local Seen = {}
+                        for Index, R in (type(Raw) == "table" and Raw or {}) do
+                                if type(R) == "table" then
+                                        local Key = tostring(Field(R, "Key", "key") or Field(R, "Title", "title") or Field(R, "AssetId", "assetId") or Index)
+                                        if Seen[Key] then
+                                                Key = Key .. "_" .. tostring(Index)
+                                        end
+                                        Seen[Key] = true
+
+                                        local Lines = {}
+                                        local RawLines = Field(R, "Lines", "lines")
+                                        if type(RawLines) == "table" then
+                                                for L = 1, MM(#RawLines, LineSlots) do
+                                                        TIS(Lines, tostring(RawLines[L]))
+                                                end
+                                        end
+
+                                        TIS(Out, {
+                                                Key = Key;
+                                                AssetId = Field(R, "AssetId", "assetId") or Field(R, "Image", "image") or Field(R, "Logo", "logo");
+                                                Title = tostring(Field(R, "Title", "title") or Key);
+                                                Lines = Lines;
+                                        })
+                                end
+                        end
+                        return Out
+                end
+
+                local ItemMap = {}
+                Asset.Items = NormalizeItems(Asset.Items)
+                for _, It in Asset.Items do
+                        ItemMap[It.Key] = It
+                end
+
+                local ElementFrame = Add("Frame", {
+                        Parent = self.Content;
+                        Name = "AssetFrame";
+                        AutomaticSize = AS.Y;
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderColor3 = RGB(0, 0, 0);
+                        BorderSizePixel = 0;
+                        Size = UFS(1, 0);
+                }) :: Frame
+
+                Add("TextLabel", {
+                        Parent = ElementFrame;
+                        Name = "Title";
+                        AutomaticSize = AS.XY;
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                        Size = UFO(0, 9);
+                        Text = Asset.Name;
+                        TextColor3 = RGB(255, 255, 255);
+                        TextSize = 13;
+                        TextTransparency = 0.2;
+                })
+                local ValueLabel = Add("TextLabel", {
+                        Parent = ElementFrame;
+                        Name = "Value";
+                        AnchorPoint = V2(1, 0);
+                        AutomaticSize = AS.XY;
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                        Position = UFS(1, 0);
+                        Size = UFO(0, 9);
+                        Text = "None";
+                        TextColor3 = RGB(255, 255, 255);
+                        TextSize = 12;
+                        TextTransparency = 0.4;
+                })
+
+                local Host = Add("ScrollingFrame", {
+                        Parent = ElementFrame;
+                        Name = "Grid";
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        CanvasSize = UD2(0, 0, 0, 0);
+                        AutomaticCanvasSize = AS.Y;
+                        ClipsDescendants = true;
+                        Position = UFO(0, 20);
+                        ScrollBarImageColor3 = ZB7.Theme.Accent;
+                        ScrollBarThickness = 2;
+                        ScrollingDirection = SBD.Y;
+                        Size = UD2(1, 0, 0, 0);
+                }) :: ScrollingFrame
+                ZB7.ThemeLink(Host, "ScrollBarImageColor3", "Accent")
+
+                local Grid = Add("UIGridLayout", {
+                        Parent = Host;
+                        CellPadding = UFO(8, 8);
+                        CellSize = UD2(1 / Asset.Columns, -8, 0, CardH);
+                        SortOrder = SO.LayoutOrder;
+                })
+
+                local EmptyLabel = Add("TextLabel", {
+                        Parent = ElementFrame;
+                        Name = "Empty";
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                        Position = UFO(0, 20);
+                        Size = UD2(1, 0, 0, 18);
+                        Text = "No items registered";
+                        TextColor3 = RGB(120, 124, 140);
+                        TextSize = 12;
+                        TextXAlignment = TXA.Left;
+                })
+
+                local Cards = {}
+
+                local function SyncHeight()
+                        local Cols = MM(Asset.Columns, 1)
+                        local Rows = MF((#Asset.Items + Cols - 1) / Cols)
+                        local H = Rows > 0 and (Rows * (CardH + 8) - 8) or 0
+                        Host.Size = UD2(1, 0, 0, MC(H, 0, Asset.MaxHeight))
+                end
+
+                local function GetList(): { string }
+                        if type(Asset.Value) ~= "table" then
+                                return {}
+                        end
+                        return Asset.Value
+                end
+
+                local function IsSelected(Key: string): boolean
+                        if Asset.Multi then
+                                return TF(GetList(), Key) ~= nil
+                        end
+                        return Asset.Value == Key
+                end
+
+                local function Refresh()
+                        for Key, C in Cards do
+                                local On = IsSelected(Key)
+                                C.Dot.Visible = On
+                                C.Stroke.Thickness = On and 1.6 or 1
+                                C.Stroke.Color = On and ZB7.Theme.Accent or ZB7.Theme.Border
+                                Tween(C.Card, { BackgroundColor3 = On and RGB(28, 30, 38) or RGB(22, 22, 24) }, 0.08)
+                        end
+                        if Asset.Multi then
+                                local N = type(Asset.Value) == "table" and #Asset.Value or 0
+                                ValueLabel.Text = N > 0 and (tostring(N) .. " selected") or "None"
+                        else
+                                ValueLabel.Text = Asset.Selected and Asset.Selected.Title or "None"
+                        end
+                end
+
+                local function BuildCards()
+                        for _, C in Cards do
+                                C.Card:Destroy()
+                        end
+                        table.clear(Cards)
+
+                        EmptyLabel.Visible = #Asset.Items == 0
+
+                        for Index, Item in Asset.Items do
+                                local Card = Add("TextButton", {
+                                        Parent = Host;
+                                        Name = "Card";
+                                        AutoButtonColor = false;
+                                        BackgroundColor3 = RGB(22, 22, 24);
+                                        BorderSizePixel = 0;
+                                        FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal);
+                                        LayoutOrder = Index;
+                                        Text = "";
+                                        TextColor3 = RGB(0, 0, 0);
+                                        TextSize = 13;
+                                }) :: TextButton
+                                Add("UICorner", { Parent = Card; CornerRadius = UD(0, 6); })
+                                local Stroke = Add("UIStroke", {
+                                        Parent = Card;
+                                        ApplyStrokeMode = ASM.Border;
+                                        Color = ZB7.Theme.Border;
+                                        Thickness = 1;
+                                })
+                                ZB7.ThemeLink(Stroke, "Color", "Border")
+
+                                local Ph = Add("Frame", {
+                                        Parent = Card;
+                                        AnchorPoint = V2(0.5, 0);
+                                        BackgroundColor3 = RGB(28, 28, 32);
+                                        BorderSizePixel = 0;
+                                        Position = UD2(0.5, 0, 0, 8);
+                                        Size = UFO(CardImageSize, CardImageSize);
+                                })
+                                Add("UICorner", { Parent = Ph; CornerRadius = UD(0, 10); })
+                                Add("TextLabel", {
+                                        Parent = Ph;
+                                        BackgroundTransparency = 1;
+                                        BorderSizePixel = 0;
+                                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                                        Size = UFS(1, 1);
+                                        Text = tostring(Item.Title):sub(1, 1);
+                                        TextColor3 = RGB(120, 124, 140);
+                                        TextSize = 18;
+                                })
+                                local Image = Add("ImageLabel", {
+                                        Parent = Card;
+                                        AnchorPoint = V2(0.5, 0);
+                                        BackgroundColor3 = RGB(255, 255, 255);
+                                        BackgroundTransparency = 1;
+                                        BorderSizePixel = 0;
+                                        Image = Item.AssetId and ("rbxassetid://" .. tostring(Item.AssetId)) or "";
+                                        Position = UD2(0.5, 0, 0, 8);
+                                        ScaleType = SCL.Fit;
+                                        Size = UFO(CardImageSize, CardImageSize);
+                                })
+
+                                Add("TextLabel", {
+                                        Parent = Card;
+                                        Name = "CardTitle";
+                                        AnchorPoint = V2(0.5, 0);
+                                        BackgroundTransparency = 1;
+                                        BorderSizePixel = 0;
+                                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                                        Position = UD2(0.5, 0, 0, 56);
+                                        Size = UD2(0.92, 0, 0, 14);
+                                        Text = Item.Title;
+                                        TextColor3 = RGB(255, 255, 255);
+                                        TextSize = 12;
+                                        TextTruncate = ETT.AtEnd;
+                                })
+
+                                for L = 1, LineSlots do
+                                        Add("TextLabel", {
+                                                Parent = Card;
+                                                AnchorPoint = V2(0.5, 0);
+                                                BackgroundTransparency = 1;
+                                                BorderSizePixel = 0;
+                                                FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                                                Position = UD2(0.5, 0, 0, 72 + (L - 1) * 12);
+                                                Size = UD2(0.94, 0, 0, 11);
+                                                Text = Item.Lines[L] or "";
+                                                TextColor3 = RGB(180, 184, 200);
+                                                TextSize = 11;
+                                                TextTransparency = 0.35;
+                                                TextTruncate = ETT.AtEnd;
+                                                TextXAlignment = TXA.Center;
+                                        })
+                                end
+
+                                local Dot = Add("Frame", {
+                                        Parent = Card;
+                                        AnchorPoint = V2(1, 0);
+                                        BackgroundColor3 = ZB7.Theme.Accent;
+                                        BorderSizePixel = 0;
+                                        Position = UD2(1, -5, 0, 5);
+                                        Size = UFO(8, 8);
+                                        Visible = false;
+                                        ZIndex = 2;
+                                })
+                                Add("UICorner", { Parent = Dot; CornerRadius = UD(1, 0); })
+                                ZB7.ThemeLink(Dot, "BackgroundColor3", "Accent")
+
+                                Cards[Item.Key] = { Card = Card; Stroke = Stroke; Dot = Dot; Image = Image; }
+
+                                Card.MouseEnter:Connect(function()
+                                        if not IsSelected(Item.Key) then
+                                                Tween(Card, { BackgroundColor3 = RGB(27, 29, 35) }, 0.08)
+                                        end
+                                end)
+                                Card.MouseLeave:Connect(function()
+                                        Tween(Card, { BackgroundColor3 = IsSelected(Item.Key) and RGB(28, 30, 38) or RGB(22, 22, 24) }, 0.08)
+                                end)
+                                Card.Activated:Connect(function()
+                                        if Asset.Multi then
+                                                local List = TC(GetList())
+                                                local At = TF(List, Item.Key)
+                                                if At then
+                                                        TR(List, At)
+                                                else
+                                                        TIS(List, Item.Key)
+                                                end
+                                                Asset.Set(List)
+                                        else
+                                                if Asset.Value == Item.Key then
+                                                        Asset.Set("")
+                                                else
+                                                        Asset.Set(Item.Key)
+                                                end
+                                        end
+                                end)
+                        end
+
+                        Refresh()
+                        SyncHeight()
+
+                        if #Asset.Items > 0 then
+                                task.spawn(function()
+                                        local Preload = {}
+                                        for _, C in Cards do
+                                                TIS(Preload, C.Image)
+                                        end
+                                        pcall(function()
+                                                Services:GetService("ContentProvider"):PreloadAsync(Preload)
+                                        end)
+                                end)
+                        end
+                end
+
+                Asset.Set = function(Value, Silent)
+                        local Valid = {}
+                        for _, Item in Asset.Items do
+                                Valid[Item.Key] = true
+                        end
+
+                        if Asset.Multi then
+                                if type(Value) ~= "table" then
+                                        if Value ~= nil and Value ~= "" then
+                                                Value = { tostring(Value) }
+                                        else
+                                                Value = {}
+                                        end
+                                end
+                                local Keep = {}
+                                for _, K in Value do
+                                        K = tostring(K)
+                                        if Valid[K] then
+                                                TIS(Keep, K)
+                                        end
+                                end
+                                Value = Keep
+                        else
+                                Value = tostring(Value or "")
+                                if not Valid[Value] then
+                                        Value = ""
+                                end
+                        end
+
+                        Asset.Value = Value
+
+                        if Asset.Multi then
+                                Asset.Selected = {}
+                                for _, K in Value do
+                                        TIS(Asset.Selected, ItemMap[K])
+                                end
+                        else
+                                Asset.Selected = Value ~= "" and ItemMap[Value] or nil
+                        end
+
+                        Refresh()
+
+                        if Asset.Flag then
+                                ZB7.Flags[Asset.Flag] = ZB7.Flags[Asset.Flag] or {}
+                                ZB7.Flags[Asset.Flag].Value = Asset.Value
+                                ZB7.Flags[Asset.Flag].Set = Asset.Set
+                        end
+
+                        if not Silent and ZB7.NotifyToggles and ZB7.Notify then
+                                local Label = if Asset.Name ~= "" then Asset.Name else "Picker"
+                                local Text
+                                if Asset.Multi then
+                                        Text = #Value > 0 and (#Value .. " selected") or "Cleared"
+                                else
+                                        Text = Asset.Selected and ("Selected: " .. Asset.Selected.Title) or "Cleared"
+                                end
+                                local Has
+                                if Asset.Multi then
+                                        Has = #Value > 0
+                                else
+                                        Has = Asset.Selected ~= nil
+                                end
+                                ZB7.Notify({
+                                        Title = Label;
+                                        Text = Text;
+                                        Type = Has and "Success" or "Info";
+                                        Duration = 1.6;
+                                })
+                        end
+
+                        Asset.Callback(Asset.Selected, Asset.Value)
+                end
+
+                Asset.Get = function()
+                        return Asset.Selected
+                end
+
+                Asset.UpdateItems = function(NewItems)
+                        Asset.Items = NormalizeItems(NewItems)
+                        ItemMap = {}
+                        for _, It in Asset.Items do
+                                ItemMap[It.Key] = It
+                        end
+                        BuildCards()
+                        Asset.Set(Asset.Value, true)
+                end
+
+                Asset.Add = function(Item)
+                        for _, It in NormalizeItems({ Item }) do
+                                TIS(Asset.Items, It)
+                                ItemMap[It.Key] = It
+                        end
+                        BuildCards()
+                end
+
+                Asset.Remove = function(Key)
+                        Key = tostring(Key)
+                        for Index, It in Asset.Items do
+                                if It.Key == Key then
+                                        TR(Asset.Items, Index)
+                                        break
+                                end
+                        end
+                        ItemMap[Key] = nil
+                        BuildCards()
+                        Asset.Set(Asset.Value, true)
+                end
+
+                Asset.SetColumns = function(NewColumns)
+                        Asset.Columns = MC(MR(tonumber(NewColumns) or 4), 1, 8)
+                        Grid.CellSize = UD2(1 / Asset.Columns, -8, 0, CardH)
+                        SyncHeight()
+                end
+
+                Asset.Frame = ElementFrame
+                Asset.Grid = Host
+
+                local SearchText = { Asset.Name }
+                for _, It in Asset.Items do
+                        TIS(SearchText, It.Title)
+                        for _, L in It.Lines do
+                                TIS(SearchText, L)
+                        end
+                end
+                TIS(ZB7.Searchable, { Frame = ElementFrame; Text = TCC(SearchText, " "); Section = self })
+
+                if propertyTable and propertyTable.Flag then
+                        Asset.Flag = propertyTable.Flag
+                        ZB7.RegisterFlag(Asset.Flag, { Value = Asset.Value; Set = Asset.Set })
+                end
+
+                BuildCards()
+                Asset.Set(Asset.Value, true)
+                return Asset
+        end
+
+        ZB7.Elements.Promo = function(self: ZB7, propertyTable: {})
+                local Promo = Overwrite({
+                        Type = "App";
+                        Logo = nil;
+                        Title = "";
+                        About = "";
+                        Button = nil;
+                        Link = "";
+                }, propertyTable or {})
+
+                local Type = tostring(Promo.Type or "App"):lower()
+                local Brand = {
+                        youtube = RGB(255, 61, 61);
+                        discord = RGB(88, 101, 242);
+                }
+                local Color = Brand[Type]
+                local Defaults = {
+                        youtube = { Label = "Subscribe"; Icon = "zap" };
+                        discord = { Label = "Join"; Icon = "message-square" };
+                }
+                local Fallback = Defaults[Type] or { Label = "Open"; Icon = "gamepad" }
+
+                local Frame = Add("Frame", {
+                        Parent = self.Content;
+                        Name = "PromoFrame";
+                        BackgroundColor3 = RGB(22, 22, 24);
+                        BorderSizePixel = 0;
+                        Size = UD2(1, 0, 0, 64);
+                }) :: Frame
+                Add("UICorner", { Parent = Frame; CornerRadius = UD(0, 6); })
+                local CardStroke = Add("UIStroke", { Parent = Frame; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.Border; Thickness = 1; })
+                ZB7.ThemeLink(CardStroke, "Color", "Border")
+                ZB7.ThemeLink(Frame, "BackgroundColor3", "SurfaceAlt")
+
+                local LogoBox = Add("Frame", {
+                        Parent = Frame;
+                        BackgroundColor3 = Color or ZB7.Theme.Accent;
+                        BackgroundTransparency = 0.86;
+                        BorderSizePixel = 0;
+                        Position = UFO(10, 12);
+                        Size = UFO(40, 40);
+                })
+                Add("UICorner", { Parent = LogoBox; CornerRadius = UD(0, 10); })
+                local LogoStroke = Add("UIStroke", {
+                        Parent = LogoBox;
+                        ApplyStrokeMode = ASM.Border;
+                        Color = Color or ZB7.Theme.Accent;
+                        Thickness = 1;
+                        Transparency = 0.45;
+                })
+                if not Color then
+                        ZB7.ThemeLink(LogoBox, "BackgroundColor3", "Accent")
+                        ZB7.ThemeLink(LogoStroke, "Color", "Accent")
+                end
+                Add("ImageLabel", {
+                        Parent = LogoBox;
+                        AnchorPoint = V2(0.5, 0.5);
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        Image = ResolveIcon(Promo.Logo or Fallback.Icon);
+                        ImageColor3 = RGB(255, 255, 255);
+                        Position = UFS(0.5, 0.5);
+                        ScaleType = SCL.Fit;
+                        Size = UFO(24, 24);
+                })
+
+                Add("TextLabel", {
+                        Parent = Frame;
+                        Name = "Title";
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                        Position = UFO(58, 10);
+                        Size = UD2(1, -154, 0, 14);
+                        Text = tostring(Promo.Title or "");
+                        TextColor3 = RGB(255, 255, 255);
+                        TextSize = 13;
+                        TextTruncate = ETT.AtEnd;
+                        TextXAlignment = TXA.Left;
+                })
+                Add("TextLabel", {
+                        Parent = Frame;
+                        Name = "About";
+                        BackgroundColor3 = RGB(255, 255, 255);
+                        BackgroundTransparency = 1;
+                        BorderSizePixel = 0;
+                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                        Position = UFO(58, 27);
+                        Size = UD2(1, -154, 0, 28);
+                        Text = tostring(Promo.About or "");
+                        TextColor3 = RGB(180, 184, 200);
+                        TextSize = 11;
+                        TextTransparency = 0.35;
+                        TextWrapped = true;
+                        TextXAlignment = TXA.Left;
+                        TextYAlignment = TYA.Top;
+                })
+
+                local Btn = Add("TextButton", {
+                        Parent = Frame;
+                        Name = "Action";
+                        AnchorPoint = V2(1, 0.5);
+                        AutoButtonColor = false;
+                        BackgroundColor3 = Color or ZB7.Theme.Accent;
+                        BorderSizePixel = 0;
+                        FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+                        Position = UD2(1, -10, 0.5, 0);
+                        Size = UFO(78, 26);
+                        Text = tostring(Promo.Button or Fallback.Label);
+                        TextColor3 = RGB(255, 255, 255);
+                        TextSize = 12;
+                }) :: TextButton
+                Add("UICorner", { Parent = Btn; CornerRadius = UD(0, 6); })
+                if not Color then
+                        ZB7.ThemeLink(Btn, "BackgroundColor3", "Accent")
+                end
+
+                Btn.MouseEnter:Connect(function()
+                        local Base = Color or ZB7.Theme.Accent
+                        Tween(Btn, { BackgroundColor3 = Base:Lerp(RGB(255, 255, 255), 0.25) }, 0.12)
+                end)
+                Btn.MouseLeave:Connect(function()
+                        Tween(Btn, { BackgroundColor3 = Color or ZB7.Theme.Accent }, 0.12)
+                end)
+
+                local function CopyLink(Text: string): boolean
+                        local Clipboard = setclipboard or writeclipboard or toclipboard
+                        if type(Clipboard) == "function" then
+                                return pcall(Clipboard, Text)
+                        end
+                        return false
+                end
+
+                Btn.Activated:Connect(function()
+                        if type(Promo.Callback) == "function" then
+                                Promo.Callback(Promo)
+                                return
+                        end
+
+                        local Link = tostring(Promo.Link or "")
+                        if Link == "" then
+                                ZB7.Notify({ Title = tostring(Promo.Title); Text = "No link configured"; Type = "Info"; Duration = 2.5 })
+                                return
+                        end
+
+                        if CopyLink(Link) then
+                                local Message
+                                if Type == "discord" then
+                                        Message = "Invite copied — paste it in the Discord app"
+                                elseif Type == "youtube" then
+                                        Message = "Channel link copied — see you there"
+                                else
+                                        Message = "Link copied to clipboard"
+                                end
+                                ZB7.Notify({ Title = tostring(Promo.Title); Text = Message; Type = "Success"; Duration = 3 })
+                        else
+                                ZB7.Notify({ Title = tostring(Promo.Title); Text = "Copy this link: " .. Link; Type = "Info"; Duration = 8 })
+                        end
+                end)
+
+                Promo.SetTitle = function(Text: string)
+                        Promo.Title = Text
+                        local T = Frame:FindFirstChild("Title")
+                        if T and T:IsA("TextLabel") then
+                                T.Text = tostring(Text)
+                        end
+                end
+                Promo.SetAbout = function(Text: string)
+                        Promo.About = Text
+                        local A = Frame:FindFirstChild("About")
+                        if A and A:IsA("TextLabel") then
+                                A.Text = tostring(Text)
+                        end
+                end
+                Promo.Frame = Frame
+
+                TIS(ZB7.Searchable, {
+                        Frame = Frame;
+                        Text = TCC({ tostring(Promo.Title), tostring(Promo.About), Type }, " ");
+                        Section = self;
+                })
+                return Promo
+        end
+
+        ZB7.GameContent = {
+                Games = {};
+                Order = {};
+        }
+
+        ZB7.GameContent.Register = function(Name: string, Definition: {}?)
+                Name = tostring(Name or "")
+                if Name == "" then
+                        return nil
+                end
+
+                local Def = Overwrite({ Icon = "box" }, Definition or {})
+
+                if type(Field(Def, "Sections", "sections")) ~= "table" then
+                        local Sections = {}
+
+                        local Assets = Field(Def, "Assets", "assets")
+                        if type(Assets) == "table" then
+                                TIS(Sections, {
+                                        Name = "Assets";
+                                        Icon = "sparkles";
+                                        Side = "Left";
+                                        Asset = {
+                                                Items = Assets;
+                                                Columns = Field(Def, "Columns", "columns");
+                                                Multi = Field(Def, "Multi", "multi");
+                                                Flag = Field(Def, "Flag", "flag");
+                                                Callback = Field(Def, "Callback", "callback");
+                                        };
+                                })
+                        end
+
+                        local Promos = Field(Def, "Promos", "promos")
+                        if type(Promos) == "table" then
+                                TIS(Sections, {
+                                        Name = "Promotions";
+                                        Icon = "heart";
+                                        Side = "Right";
+                                        Promos = Promos;
+                                })
+                        end
+
+                        Def.Sections = Sections
+                else
+                        Def.Sections = Field(Def, "Sections", "sections")
+                end
+
+                ZB7.GameContent.Games[Name] = Def
+                if not TF(ZB7.GameContent.Order, Name) then
+                        TIS(ZB7.GameContent.Order, Name)
+                end
+                return Def
+        end
+
+        ZB7.GameContent.Get = function(Name: string)
+                return ZB7.GameContent.Games[tostring(Name or "")]
+        end
+
+        ZB7.GameContent.List = function()
+                return TC(ZB7.GameContent.Order)
+        end
+
+        ZB7.GameContent.Mount = function(Window: any, Name: string, Options: {}?)
+                local Def = ZB7.GameContent.Games[tostring(Name or "")]
+                if not Def then
+                        if ZB7.Notify then
+                                ZB7.Notify({
+                                        Title = "GameContent";
+                                        Text = "No game registered as \"" .. tostring(Name) .. "\"";
+                                        Type = "Info";
+                                        Duration = 3;
+                                })
+                        end
+                        return nil
+                end
+
+                Options = Options or {}
+
+                local Page = Window:Page({
+                        Icon = Field(Options, "Icon", "icon") or Field(Def, "Icon", "icon") or "box";
+                })
+
+                local Secs = Field(Options, "Sections", "sections") or Def.Sections or {}
+                if type(Secs) ~= "table" then
+                        Secs = {}
+                end
+
+                for _, Sec in Secs do
+                        if type(Sec) == "table" then
+                                local Section = Page:Section({
+                                        Name = Field(Sec, "Name", "name") or "Assets";
+                                        Icon = Field(Sec, "Icon", "icon") or "box";
+                                        Side = Field(Sec, "Side", "side") or "Left";
+                                })
+
+                                local ADef = Field(Sec, "Asset", "asset")
+                                local RawItems
+                                if type(ADef) == "table" then
+                                        RawItems = Field(ADef, "Items", "items")
+                                end
+                                if RawItems == nil then
+                                        local SecAssets = Field(Sec, "Assets", "assets")
+                                        if type(SecAssets) == "table" then
+                                                RawItems = SecAssets
+                                                ADef = ADef or Sec
+                                        end
+                                end
+
+                                if type(RawItems) == "table" and #RawItems > 0 then
+                                        ADef = ADef or {}
+                                        Section:Asset({
+                                                Name = Field(ADef, "Name", "name") or Field(Sec, "Name", "name") or "Assets";
+                                                Items = RawItems;
+                                                Columns = Field(ADef, "Columns", "columns") or 4;
+                                                Multi = Field(ADef, "Multi", "multi") or false;
+                                                MaxHeight = Field(ADef, "MaxHeight", "maxHeight") or 240;
+                                                Flag = Field(ADef, "Flag", "flag");
+                                                Callback = Field(ADef, "Callback", "callback");
+                                        })
+                                end
+
+                                local Promos = Field(Sec, "Promos", "promos")
+                                if type(Promos) == "table" then
+                                        for _, P in Promos do
+                                                if type(P) == "table" then
+                                                        Section:Promo({
+                                                                Type = Field(P, "Type", "type");
+                                                                Logo = Field(P, "Logo", "logo");
+                                                                Title = Field(P, "Title", "title") or "";
+                                                                About = Field(P, "About", "about") or "";
+                                                                Button = Field(P, "Button", "button");
+                                                                Link = Field(P, "Link", "link") or "";
+                                                                Callback = Field(P, "Callback", "callback");
+                                                        })
+                                                end
+                                        end
+                                end
+                        end
+                end
+
+                return Page
+        end
+
+        ZB7.GameContent.MountAll = function(Window: any)
+                local Pages = {}
+                for _, Name in ZB7.GameContent.Order do
+                        local Page = ZB7.GameContent.Mount(Window, Name)
+                        if Page then
+                                TIS(Pages, Page)
+                        end
+                end
+                return Pages
+        end
+
+        ZB7.GameContent.LoadRemote = function(Url: string, Callback: ((Success: boolean, Count: number?) -> ())?)
+                task.spawn(function()
+                        local Ok, Body = pcall(function()
+                                return game:HttpGet(Url)
+                        end)
+                        if not Ok or type(Body) ~= "string" or Body == "" then
+                                if ZB7.Notify then
+                                        ZB7.Notify({ Title = "GameContent"; Text = "Remote content unavailable — built-in data only"; Type = "Info"; Duration = 3 })
+                                end
+                                if Callback then
+                                        Callback(false, 0)
+                                end
+                                return
+                        end
+
+                        local Parsed
+                        local DecodeOk, Decoded = pcall(function()
+                                return Services:GetService("HttpService"):JSONDecode(Body)
+                        end)
+                        if DecodeOk and type(Decoded) == "table" then
+                                Parsed = Decoded
+                        end
+
+                        local Games = if type(Parsed) == "table" then (type(Parsed.games) == "table" and Parsed.games or nil) else nil
+                        if not Games then
+                                if ZB7.Notify then
+                                        ZB7.Notify({ Title = "GameContent"; Text = "Remote data invalid — built-in data only"; Type = "Info"; Duration = 3 })
+                                end
+                                if Callback then
+                                        Callback(false, 0)
+                                end
+                                return
+                        end
+
+                        local Count = 0
+                        for _, Game in Games do
+                                if type(Game) == "table" then
+                                        local GName = Field(Game, "name", "Name")
+                                        if GName and GName ~= "" then
+                                                ZB7.GameContent.Register(GName, Game)
+                                                Count += 1
+                                        end
+                                end
+                        end
+                        if Callback then
+                                Callback(true, Count)
+                        end
+                end)
+        end
+end
+
+ZB7.Window = function(self: ZB7, propertyTable: {})
+	local Window = Overwrite({
+		Title = "",
+		Footer = "",
+		Logo = nil,
+		Icon = nil,
+	}, propertyTable or {})
+
+	local Canvas = Add("Frame", { Parent = self._Instance; Name = "Canvas"; BackgroundColor3 = ZB7.Theme.Background; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFO(658, 461); }) :: Frame
+	ZB7.ThemeLink(Canvas, "BackgroundColor3", "Background")
+	local Sidebar = Add("Frame", { Parent = Canvas; Name = "Sidebar"; BackgroundColor3 = ZB7.Theme.Surface; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UD2(0, 75, 1, 0); }) :: Frame
+	ZB7.ThemeLink(Sidebar, "BackgroundColor3", "Surface")
+
+	-- Author logo (only if Logo / Icon provided — no default hashtag)
+	local LogoSrc = Window.Logo or Window.Icon
+	local LogoH = (LogoSrc and LogoSrc ~= "") and 58 or 8
+	local LogoWrap = Add("Frame", {
+		Parent = Sidebar;
+		Name = "Logo";
+		BackgroundTransparency = 1;
+		Size = UD2(1, 0, 0, LogoH);
+		BorderSizePixel = 0;
+		Visible = LogoH > 8;
+	})
+	Add("UIPadding", {
+		Parent = LogoWrap;
+		PaddingTop = UD(0, 10);
+	})
+	local LogoBtn = Add("ImageLabel", {
+		Parent = LogoWrap;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UFS(0.5, 0.55);
+		Size = UFO(32, 32);
+		BackgroundTransparency = 1;
+		Image = ResolveIcon(LogoSrc);
+		ImageColor3 = RGB(255, 255, 255);
+		ImageTransparency = 0;
+		ScaleType = SCL.Fit;
+		ZIndex = 3;
+		Visible = LogoWrap.Visible;
+	})
+	local LogoGlow = Add("ImageLabel", {
+		Parent = LogoWrap;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UFS(0.5, 0.55);
+		Size = UFO(64, 64);
+		BackgroundTransparency = 1;
+		Image = "rbxassetid://8992230677";
+		ImageColor3 = ZB7.Theme.Accent;
+		ImageTransparency = 0.75;
+		ZIndex = 1;
+		Visible = LogoWrap.Visible;
+	})
+	ZB7.ThemeLink(LogoGlow, "ImageColor3", "Accent")
+	local LogoGlow2 = Add("ImageLabel", {
+		Parent = LogoWrap;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UFS(0.5, 0.55);
+		Size = UFO(42, 42);
+		BackgroundTransparency = 1;
+		Image = "rbxassetid://8992230677";
+		ImageColor3 = ZB7.Theme.Accent;
+		ImageTransparency = 0.88;
+		ZIndex = 2;
+		Visible = LogoWrap.Visible;
+	})
+	ZB7.ThemeLink(LogoGlow2, "ImageColor3", "Accent")
+	Window.LogoImage = LogoBtn
+
+	local PageButtons = Add("ScrollingFrame", {
+		Parent = Sidebar;
+		Name = "PageButtons";
+		BackgroundTransparency = 1;
+		BorderSizePixel = 0;
+		Position = UFO(0, LogoH);
+		Size = UD2(1, 0, 1, -LogoH);
+		CanvasSize = UD2(0, 0, 0, 0);
+		AutomaticCanvasSize = AS.Y;
+		ScrollBarThickness = 0;
+		ScrollingDirection = SBD.Y;
+		ClipsDescendants = true;
+		Active = true;
+		Selectable = false;
+	})
+	Add("UIListLayout", {
+		Parent = PageButtons;
+		Padding = UD(0, 5);
+		HorizontalAlignment = HFA.Center;
+		SortOrder = SO.LayoutOrder;
+	})
+
+	Window.TabEditMode = false
+	-- Very small lock/reorder toggle
+	local EditRow = Add("Frame", {
+		Parent = Sidebar;
+		Name = "TabEdit";
+		AnchorPoint = V2(0.5, 1);
+		Position = UD2(0.5, 0, 1, -6);
+		Size = UFO(22, 10);
+		BackgroundTransparency = 1;
+		ZIndex = 5;
+	})
+	local EditTrack = Add("Frame", {
+		Parent = EditRow;
+		Size = UFS(1, 1);
+		BackgroundColor3 = ZB7.Theme.SurfaceAlt;
+		BorderSizePixel = 0;
+	})
+	Add("UICorner", { Parent = EditTrack; CornerRadius = UD(1, 0); })
+	ZB7.ThemeLink(EditTrack, "BackgroundColor3", "SurfaceAlt")
+	local EditKnob = Add("Frame", {
+		Parent = EditTrack;
+		Size = UFO(8, 8);
+		Position = UD2(0, 1, 0.5, 0);
+		AnchorPoint = V2(0, 0.5);
+		BackgroundColor3 = RGB(140, 144, 155);
+		BorderSizePixel = 0;
+		ZIndex = 6;
+	})
+	Add("UICorner", { Parent = EditKnob; CornerRadius = UD(1, 0); })
+	local EditHit = Add("TextButton", {
+		Parent = EditRow;
+		Size = UFS(1, 1);
+		BackgroundTransparency = 1;
+		Text = "";
+		ZIndex = 7;
+	})
+	EditHit.Activated:Connect(function()
+		Window.TabEditMode = not Window.TabEditMode
+		local On = Window.TabEditMode
+		Tween(EditKnob, {
+			Position = On and UD2(1, -1, 0.5, 0) or UD2(0, 1, 0.5, 0);
+			AnchorPoint = On and V2(1, 0.5) or V2(0, 0.5);
+			BackgroundColor3 = On and ZB7.Theme.Accent or RGB(180, 184, 200);
+		}, 0.12)
+		Tween(EditTrack, {
+			BackgroundColor3 = On and ZB7.Theme.AccentDark or ZB7.Theme.SurfaceAlt;
+		}, 0.12)
+		ZB7.Notify({
+			Title = "Tabs";
+			Text = On and "Drag tabs to rearrange" or "Tab order locked";
+			Type = "Info";
+			Duration = 1.5;
+		})
+	end)
+	Window.TabEditButton = EditHit
+	PageButtons.Size = UD2(1, 0, 1, -LogoH - 28)
+	Window.SetLogo = function(_, Icon)
+		local Img = ResolveIcon(Icon)
+		LogoBtn.Image = Img
+		local Show = type(Img) == "string" and Img ~= ""
+		LogoWrap.Visible = Show
+		LogoBtn.Visible = Show
+		LogoGlow.Visible = Show
+		LogoGlow2.Visible = Show
+		local H = Show and 58 or 8
+		LogoWrap.Size = UD2(1, 0, 0, H)
+		PageButtons.Position = UFO(0, H)
+		PageButtons.Size = UD2(1, 0, 1, -H - 28)
+	end
+
+	local Header = Add("Frame", { Parent = Canvas; Name = "Header"; BackgroundColor3 = ZB7.Theme.SurfaceAlt; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(75, 0); Size = UD2(1, -75, 0, 50); }) :: Frame
+	ZB7.ThemeLink(Header, "BackgroundColor3", "SurfaceAlt")
+	local SubPages = Add("Frame", { Parent = Header; Name = "SubPages"; AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Size = UFS(0, 1); }) :: Frame
+	local Search = Add("Frame", { Parent = Header; Name = "Search"; LayoutOrder = 1; Active = true; AnchorPoint = V2(1, 0); AutomaticSize = AS.X; BackgroundColor3 = ZB7.Theme.Background; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFS(1, 0); Selectable = true; Size = UD2(0, 200, 1, 0); }) :: Frame
+	local Pages = Add("Frame", { Parent = Canvas; Name = "Pages"; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UFO(75, 50); Size = UD2(1, -75, 1, -75); }) :: Frame
+	local Footer = Add("Frame", { Parent = Canvas; Name = "Footer"; AnchorPoint = V2(0, 1); BackgroundColor3 = ZB7.Theme.Surface; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Position = UD2(0, 75, 1, 0); Size = UD2(1, -75, 0, 25); }) :: Frame
+	ZB7.ThemeLink(Footer, "BackgroundColor3", "Surface")
+	local SearchBox = Add("TextBox", { Parent = Search; Name = "TextLabel"; Active = false; AutomaticSize = AS.X; ClearTextOnFocus = false; LayoutOrder = 1; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); PlaceholderColor3 = RGB(255, 255, 255); PlaceholderText = "Search function"; Selectable = false; Size = UFS(0, 1); Text = ""; TextColor3 = RGB(255, 255, 255); TextSize = 14; TextTransparency = 0.5; }) :: TextBox
+	Add("UIStroke", { Parent = Canvas; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UICorner", { Parent = Canvas; CornerRadius = UD(0, 5); })
+	Add("UICorner", { Parent = Sidebar; BottomLeftRadius = UD(0, 5); BottomRightRadius = UD(0, 0); TopLeftRadius = UD(0, 5); TopRightRadius = UD(0, 0); })
+	Add("UIStroke", { Parent = Sidebar; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+		Add("UICorner", { Parent = Header; BottomLeftRadius = UD(0, 0); BottomRightRadius = UD(0, 0); TopLeftRadius = UD(0, 0); TopRightRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = Header; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIListLayout", { Parent = SubPages; FillDirection = FD.Horizontal; Padding = UD(0, 10); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	Add("UIPadding", { Parent = Header; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); PaddingTop = UD(0, 10); })
+	Add("UIPadding", { Parent = Search; PaddingLeft = UD(0, 8); PaddingRight = UD(0, 8); })
+	Add("UICorner", { Parent = Search; CornerRadius = UD(0, 5); })
+	Add("UIListLayout", { Parent = Search; FillDirection = FD.Horizontal; Padding = UD(0, 5); SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	Add("ImageLabel", { Parent = Search; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; LayoutOrder = 0; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; Image = "rbxassetid://82536262318754"; ImageTransparency = 0.5; ResampleMode = Enum.ResamplerMode.Pixelated; Size = UFO(15, 15); })
+	Add("UIListLayout", { Parent = Header; FillDirection = FD.Horizontal; HorizontalFlex = UFA.SpaceBetween; SortOrder = SO.LayoutOrder; VerticalAlignment = VFA.Center; })
+	Add("UIPadding", { Parent = Pages; PaddingBottom = UD(0, 12); PaddingLeft = UD(0, 12); PaddingRight = UD(0, 12); PaddingTop = UD(0, 12); })
+	Add("UIShadow", { Parent = Canvas; BlurRadius = UD(0, 20); Spread = UFO(5, 5); Transparency = 0.65; })
+	Add("UICorner", { Parent = Footer; BottomLeftRadius = UD(0, 0); BottomRightRadius = UD(0, 5); TopLeftRadius = UD(0, 0); TopRightRadius = UD(0, 0); })
+	Add("UIStroke", { Parent = Footer; ApplyStrokeMode = ASM.Border; Color = RGB(36, 37, 37); })
+	Add("UIPadding", { Parent = Footer; PaddingBottom = UD(0, 10); PaddingLeft = UD(0, 10); PaddingRight = UD(0, 10); PaddingTop = UD(0, 10); })
+	Add("TextLabel", { Parent = Footer; AnchorPoint = V2(0, 0.5); AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UFS(0, 0.5); Size = UFO(0, 13); Text = Window.Title; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; })
+	Add("TextLabel", { Parent = Footer; AnchorPoint = V2(1, 0.5); AutomaticSize = AS.X; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Position = UFS(1, 0.5); Size = UFO(0, 13); Text = Window.Footer; TextColor3 = RGB(255, 255, 255); TextSize = 13; TextTransparency = 0.5; })
+	BindDrag(Canvas, Header, true, Search)
+
+	Window.Canvas = Canvas
+	TIS(ZB7.Windows, Window)
+	Add("UIScale", { Parent = Canvas; Scale = ZB7.UIScale })
+
+	local function CenterCanvas()
+		local Camera = workspace.CurrentCamera
+		if not Camera or not Canvas.Parent then
+			return
+		end
+		local Viewport = Camera.ViewportSize
+		local W, H = 658, 461
+		local Scale = ZB7.UIScale or 1
+		local GuiService = Services:GetService("GuiService")
+		local Inset = GuiService:GetGuiInset()
+		local X = math.floor((Viewport.X - W * Scale) * 0.5)
+		local Y = math.floor((Viewport.Y - Inset.Y - H * Scale) * 0.5)
+		Canvas.Position = ClampToScreen(Canvas, UFO(math.max(4, X), math.max(4, Y)))
+	end
+	CenterCanvas()
+	task.defer(CenterCanvas)
+	task.delay(0.05, CenterCanvas)
+
+	ZB7.SetWatermark(ZB7.Watermark.Text, ZB7.Watermark.Enabled)
+	ZB7.SetKeybindList(ZB7.KeybindList.Enabled)
+	if ZB7._MountKeySystem then
+		ZB7._MountKeySystem(Window)
+	end
+	task.defer(CenterCanvas)
+
+	do
+		local Cam = workspace.CurrentCamera
+		if Cam then
+			Cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				if Canvas and Canvas.Parent then
+					Canvas.Position = ClampToScreen(Canvas, Canvas.Position)
+				end
+			end)
+		end
+	end
+
+	Search.InputBegan:Connect(function(Input)
+		if Input.UserInputType == UIT.MouseButton1 or Input.UserInputType == UIT.Touch then
+			SearchBox:CaptureFocus()
+		end
+	end)
+
+	SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		local Query = SearchBox.Text:lower()
+		local Matched = {}
+		local FirstOwner = nil
+
+		for _, Entry in ZB7.Searchable do
+			local Visible = Query == "" or Entry.Text:lower():find(Query, 1, true) ~= nil
+			Entry.Frame.Visible = Visible
+
+			if Visible then
+				Matched[Entry.Section] = true
+				if Query ~= "" and not FirstOwner and Entry.Section and Entry.Section.PageFrame then
+					FirstOwner = (ZB7.PageFrames or {})[Entry.Section.PageFrame]
+				end
+			end
+		end
+
+		for _, Section in ZB7.Sections do
+			Section.Frame.Visible = Query == "" or Matched[Section] == true
+		end
+
+		if Query ~= "" and FirstOwner then
+			local Owner = FirstOwner
+			if Owner.ParentPage then
+				if not Owner.ParentPage.IsOpen then
+					Owner.ParentPage.Open()
+				end
+				if not Owner.IsOpen then
+					Owner.Open()
+				end
+			elseif not Owner.IsOpen then
+				Owner.Open()
+			end
+		end
+	end)
+
+	Window.Pages = {}
+	Window.Page = function(self: ZB7, propertyTable: {})
+		local Page = Overwrite({
+			Icon = "box"
+		}, propertyTable or {})
+
+		Page.SubPages = {}
+		Page.ActiveSubPage = nil
+		Page.Opened = false
+
+		local PageButton = Add("TextButton", {
+			Parent = PageButtons;
+			Name = "PageButton";
+			AutoButtonColor = false;
+			BackgroundTransparency = 1;
+			BorderSizePixel = 0;
+			Size = UFO(45, 45);
+			Text = "";
+			ClipsDescendants = false;
+			LayoutOrder = #Window.Pages;
+		}) :: TextButton
+
+		-- Soft radial selection bloom (centered behind icon)
+		local GlowImage = Add("ImageLabel", {
+			Parent = PageButton;
+			Name = "GlowImage";
+			AnchorPoint = V2(0.5, 0.5);
+			Position = UFS(0.5, 0.5);
+			Size = UFO(52, 52);
+			BackgroundTransparency = 1;
+			Image = "rbxassetid://8992230677";
+			ImageColor3 = ZB7.Theme.Accent;
+			ImageTransparency = 1;
+			ZIndex = 1;
+			BorderSizePixel = 0;
+		})
+		ZB7.ThemeLink(GlowImage, "ImageColor3", "Accent")
+		local GlowInner = Add("ImageLabel", {
+			Parent = PageButton;
+			Name = "GlowInner";
+			AnchorPoint = V2(0.5, 0.5);
+			Position = UFS(0.5, 0.5);
+			Size = UFO(36, 36);
+			BackgroundTransparency = 1;
+			Image = "rbxassetid://8992230677";
+			ImageColor3 = ZB7.Theme.Accent;
+			ImageTransparency = 1;
+			ZIndex = 2;
+			BorderSizePixel = 0;
+		})
+		ZB7.ThemeLink(GlowInner, "ImageColor3", "Accent")
+
+		local PageIcon = Add("ImageLabel", {
+			Parent = PageButton;
+			BackgroundTransparency = 1;
+			BorderSizePixel = 0;
+			Image = ResolveIcon(Page.Icon);
+			ImageTransparency = 0.45;
+			ImageColor3 = RGB(255, 255, 255);
+			ScaleType = SCL.Fit;
+			Size = UFS(1, 1);
+			ZIndex = 3;
+		}) :: ImageLabel
+		Add("UIPadding", {
+			Parent = PageButton;
+			PaddingBottom = UD(0, 12);
+			PaddingLeft = UD(0, 12);
+			PaddingRight = UD(0, 12);
+			PaddingTop = UD(0, 12);
+		})
+
+		Page.Button = PageButton
+		Page.GlowImage = GlowImage
+		Page.GlowInner = GlowInner
+		Page.IconLabel = PageIcon
+		Page.LayoutOrder = PageButton.LayoutOrder
+
+		PageContent(Page, Pages, Window.Pages, function()
+			Page.Opened = true
+			Tween(GlowImage, { ImageTransparency = 0.62 }, 0.22)
+			Tween(GlowInner, { ImageTransparency = 0.78 }, 0.22)
+			Tween(PageIcon, { ImageTransparency = 0, ImageColor3 = ZB7.Theme.Accent }, 0.2)
+
+			for _, SubPage in Page.SubPages do
+				SubPage.Button.Visible = true
+			end
+
+			if Page.ActiveSubPage then
+				Page.Frame.Visible = false
+				Page.ActiveSubPage.Open()
+			end
+		end, function()
+			Page.Opened = false
+			Tween(GlowImage, { ImageTransparency = 1 }, 0.16)
+			Tween(GlowInner, { ImageTransparency = 1 }, 0.16)
+			Tween(PageIcon, { ImageTransparency = 0.45, ImageColor3 = RGB(255, 255, 255) }, 0.16)
+
+			for _, SubPage in Page.SubPages do
+				SubPage.Button.Visible = false
+			end
+
+			if Page.ActiveSubPage then
+				Page.ActiveSubPage.Close()
+			end
+		end)
+
+		-- Drag-reorder: ghost snaps in-list only
+		do
+			local Dragging = false
+			local Ghost = nil
+			local Placeholder = nil
+
+			local function ClearGhost()
+				if Ghost then pcall(function() Ghost:Destroy() end) Ghost = nil end
+				if Placeholder then pcall(function() Placeholder:Destroy() end) Placeholder = nil end
+			end
+
+			local function OrderedPages()
+				local List = {}
+				for _, P in Window.Pages do
+					if P ~= Page and P.Button and P.Button.Parent then
+						TIS(List, P)
+					end
+				end
+				table.sort(List, function(a, b)
+					return (a.Button.LayoutOrder or 0) < (b.Button.LayoutOrder or 0)
+				end)
+				return List
+			end
+
+			local function ApplyInsert(InsertIndex)
+				local List = OrderedPages()
+				InsertIndex = MC(InsertIndex, 0, #List)
+				if Placeholder then
+					Placeholder.LayoutOrder = InsertIndex * 2
+				end
+				for Index, P in List do
+					local Slot = Index - 1
+					if Slot >= InsertIndex then
+						Slot = Slot + 1
+					end
+					P.Button.LayoutOrder = Slot * 2
+					P.LayoutOrder = P.Button.LayoutOrder
+				end
+			end
+
+			PageButton.InputBegan:Connect(function(Input)
+				if not Window.TabEditMode then return end
+				if Input.UserInputType ~= UIT.MouseButton1 and Input.UserInputType ~= UIT.Touch then return end
+				if Dragging then return end
+				Dragging = true
+				local OriginOrder = PageButton.LayoutOrder
+
+				ClearGhost()
+				PageButton.Visible = false
+
+				-- Outline-only slot (no solid blue fill)
+				Placeholder = Add("Frame", {
+					Parent = PageButtons;
+					Name = "TabPlaceholder";
+					Size = UFO(45, 45);
+					BackgroundTransparency = 1;
+					BorderSizePixel = 0;
+					LayoutOrder = OriginOrder;
+				})
+				local PhStroke = Add("UIStroke", {
+					Parent = Placeholder;
+					Color = ZB7.Theme.Accent;
+					Transparency = 0.35;
+					Thickness = 1.5;
+				})
+				Add("UICorner", { Parent = Placeholder; CornerRadius = UD(0, 8); })
+
+				Ghost = Add("Frame", {
+					Parent = ZB7._Instance;
+					Name = "TabGhost";
+					Size = UFO(45, 45);
+					BackgroundTransparency = 1;
+					ZIndex = 120;
+				})
+				Add("ImageLabel", {
+					Parent = Ghost;
+					BackgroundTransparency = 1;
+					Size = UFS(1, 1);
+					Image = PageIcon.Image;
+					ImageColor3 = ZB7.Theme.Accent;
+					ImageTransparency = 0.2;
+					ScaleType = SCL.Fit;
+				})
+				Add("UIPadding", {
+					Parent = Ghost;
+					PaddingBottom = UD(0, 12);
+					PaddingLeft = UD(0, 12);
+					PaddingRight = UD(0, 12);
+					PaddingTop = UD(0, 12);
+				})
+
+				local function ClampGhostY(MouseY)
+					local Top = PageButtons.AbsolutePosition.Y
+					local Bot = Top + PageButtons.AbsoluteSize.Y - 45
+					local GX = PageButtons.AbsolutePosition.X + (PageButtons.AbsoluteSize.X - 45) * 0.5
+					local GY = MC(MouseY - 22, Top, math.max(Top, Bot))
+					return GX, GY
+				end
+
+				local Abs = PageButton.AbsolutePosition
+				local GX, GY = ClampGhostY(Abs.Y + 22)
+				Ghost.Position = UFO(GX, GY)
+
+				local MoveConn
+				local EndConn
+				MoveConn = UserInputService.InputChanged:Connect(function(Move)
+					if not Dragging then return end
+					if Move.UserInputType ~= UIT.MouseMovement and Move.UserInputType ~= UIT.Touch then return end
+					local gx, gy = ClampGhostY(Move.Position.Y)
+					if Ghost then
+						Ghost.Position = UFO(gx, gy)
+					end
+					local List = OrderedPages()
+					local Insert = #List
+					for Index, P in List do
+						local Mid = P.Button.AbsolutePosition.Y + P.Button.AbsoluteSize.Y * 0.5
+						if Move.Position.Y < Mid then
+							Insert = Index - 1
+							break
+						end
+						Insert = Index
+					end
+					ApplyInsert(Insert)
+				end)
+				EndConn = UserInputService.InputEnded:Connect(function(End)
+					if End.UserInputType ~= UIT.MouseButton1 and End.UserInputType ~= UIT.Touch then return end
+					if not Dragging then return end
+					Dragging = false
+					if MoveConn then MoveConn:Disconnect() end
+					if EndConn then EndConn:Disconnect() end
+					local FinalOrder = Placeholder and Placeholder.LayoutOrder or OriginOrder
+					ClearGhost()
+					PageButton.Visible = true
+					PageButton.LayoutOrder = FinalOrder
+					Page.LayoutOrder = FinalOrder
+					local All = {}
+					for _, P in Window.Pages do
+						if P.Button and P.Button.Parent then
+							TIS(All, P)
+						end
+					end
+					table.sort(All, function(a, b)
+						return (a.Button.LayoutOrder or 0) < (b.Button.LayoutOrder or 0)
+					end)
+					for Index, P in All do
+						P.Button.LayoutOrder = Index - 1
+						P.LayoutOrder = Index - 1
+					end
+					pcall(function() ZB7.SaveLayout() end)
 				end)
 			end)
-			push = flagger(ctx, text, o, function() return cur end, function(v) d:Set(v) end, d)
-			show(minv, false)
-			d:Set(o.default ~= nil and o.default or minv, o.default == nil)
-			return d, r
 		end
 
-		function api:AddKeybind(text, cb, o)
-			text, cb, o = tostring(text or "Keybind"), isFn(cb) and cb or function() end, opt(o)
-			local r = addRow(ctx, text, 28, o)
-			title(r, text, 100)
-			local hold = o.mode == "hold"
-			local kb, chip
-			kb, chip = newKeybind(r, o.default, nil, function(a)
-				if hold then pcall(cb, a == true, kb and kb.key) else pcall(cb, a) end
-			end, hold, function(k) if isFn(o.changed) then pcall(o.changed, k) end end)
-			chip.AnchorPoint, chip.Position, chip.Size = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0), UDim2.fromOffset(78, 20)
-			local push = flagger(ctx, text, o, function() return kb.key end, function(k) if k then kb:Set(k) end end, kb)
-			return kb, r
+		Page.SubPage = function(self: ZB7, propertyTable: {})
+			local SubPage = Overwrite({
+				Name = "",
+			}, propertyTable or {})
+
+			local SubPageButton = Add("TextButton", { Parent = SubPages; Name = "SubPageButton"; AutoButtonColor = false; AutomaticSize = AS.X; BackgroundColor3 = ZB7.Theme.Background; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxasset://fonts/families/SourceSansPro.json", FW.Regular, FS.Normal); Size = UFS(0, 1); Text = ""; TextColor3 = RGB(0, 0, 0); TextSize = 14; Visible = Page.Opened; }) :: TextButton
+			local SubGrad = Add("UIGradient", { Parent = SubPageButton; Color = CS{ CSK(0, ZB7.Theme.AccentDark), CSK(1, ZB7.Theme.Accent) }; Rotation = -70; })
+			ZB7.ThemeLink(SubGrad, "Gradient", "AccentDark", "Accent")
+			local SubPageLabel = Add("TextLabel", { Parent = SubPageButton; Name = "Label"; AutomaticSize = AS.XY; BackgroundColor3 = RGB(255, 255, 255); BackgroundTransparency = 1; BorderColor3 = RGB(0, 0, 0); BorderSizePixel = 0; FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal); Size = UFS(1, 1); Text = SubPage.Name; TextColor3 = RGB(255, 255, 255); TextSize = 14; TextTransparency = 0.5; }) :: TextLabel
+			Add("UIPadding", { Parent = SubPageButton; PaddingLeft = UD(0, 14); PaddingRight = UD(0, 14); })
+			Add("UICorner", { Parent = SubPageButton; CornerRadius = UD(0, 5); })
+
+			SubPage.Button = SubPageButton
+
+			SubPage.ParentPage = Page
+			PageContent(SubPage, Pages, Page.SubPages, function()
+
+				Page.ActiveSubPage = SubPage
+				Page.Frame.Visible = false
+
+				Tween(SubPageButton, { BackgroundColor3 = RGB(255, 255, 255) }, 0.15)
+				Tween(SubPageLabel, { TextTransparency = 0 }, 0.15)
+			end, function()
+				Tween(SubPageButton, { BackgroundColor3 = ZB7.Theme.Background }, 0.15)
+				Tween(SubPageLabel, { TextTransparency = 0.5 }, 0.15)
+			end)
+
+			SubPageButton.Activated:Connect(SubPage.Open)
+
+			if #Page.SubPages == 1 then
+				Page.ActiveSubPage = SubPage
+
+				if Page.Opened then
+					SubPage.Open()
+				end
+			else
+				SubPage.Close()
+			end
+
+			return SubPage
 		end
 
-		function api:AddDropdown(text, cb, o)
-			text, cb, o = tostring(text or "Dropdown"), isFn(cb) and cb or function() end, opt(o)
-			local list = type(o.items) == "table" and o.items or {}
-			local r = addRow(ctx, text, 28, o)
-			title(r, text, 170)
-			local box = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.bg, BorderSizePixel = 0,
-				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(140, 20)}, r)
-			local st = stroke(box, T.stroke2)
-			local sel = label(box, {Font = T.mono, TextSize = 12, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -24, 1, 0),
-				TextTruncate = Enum.TextTruncate.AtEnd, Text = "None", TextColor3 = T.dim})
-			local arrow = label(box, {Text = "v", Font = T.bold, TextSize = 10, TextColor3 = T.dim, TextXAlignment = CENTER,
-				AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(18, 20)})
-			local cur, push = nil, function() end
-			local d = {}
-			function d:Set(v, silent)
-				cur = v
-				sel.Text = v ~= nil and tostring(v) or "None"
-				sel.TextColor3 = v ~= nil and T.text or T.dim
-				push(v)
-				if not silent and v ~= nil then pcall(cb, v) end
+		PageButton.Activated:Connect(Page.Open)
+
+		if #Window.Pages == 1 then
+			Page.Open()
+		else
+			Page.Close()
+		end
+
+		return Page
+	end
+
+	return Window
+end
+
+ZB7.Theme = {
+	Accent = RGB(138, 156, 229),
+	AccentDark = RGB(78, 88, 129),
+	Background = RGB(9, 8, 8),
+	Surface = RGB(15, 14, 15),
+	SurfaceAlt = RGB(20, 20, 21),
+	Border = RGB(36, 37, 37),
+	SectionBorder = RGB(32, 33, 36),
+	Text = RGB(255, 255, 255),
+	TextDim = RGB(180, 184, 200),
+}
+
+ZB7.DefaultTheme = {
+	Accent = RGB(138, 156, 229),
+	AccentDark = RGB(78, 88, 129),
+	Background = RGB(9, 8, 8),
+	Surface = RGB(15, 14, 15),
+	SurfaceAlt = RGB(20, 20, 21),
+	Border = RGB(36, 37, 37),
+	SectionBorder = RGB(32, 33, 36),
+	Text = RGB(255, 255, 255),
+	TextDim = RGB(180, 184, 200),
+}
+
+ZB7.ThemeLinks = {}
+
+ZB7.ThemeLink = function(Object: Instance, Property: string, Key: string, Key2: string?)
+	if not Object then
+		return
+	end
+	TIS(ZB7.ThemeLinks, { Object = Object; Property = Property; Key = Key; Key2 = Key2 })
+end
+
+ZB7.ApplyTheme = function()
+	local T = ZB7.Theme
+	if not T then
+		return
+	end
+
+	-- Always derive AccentDark from Accent when accent changes
+	if T.Accent then
+		local H, S, V = T.Accent:ToHSV()
+		T.AccentDark = HSV(H, math.clamp(S * 0.95, 0, 1), math.max(V * 0.55, 0.12))
+	end
+
+	local function PaintGrad(Grad: UIGradient?)
+		if Grad and Grad:IsA("UIGradient") then
+			Grad.Color = CS{ CSK(0, T.AccentDark or T.Accent), CSK(1, T.Accent) }
+		end
+	end
+
+	-- ThemeLink registry
+	local Alive = {}
+	for _, Link in ZB7.ThemeLinks do
+		if Link.Object and Link.Object.Parent then
+			TIS(Alive, Link)
+			if Link.Property == "Gradient" and Link.Object:IsA("UIGradient") then
+				PaintGrad(Link.Object)
+			elseif Link.Property and T[Link.Key] ~= nil then
+				pcall(function()
+					Link.Object[Link.Property] = T[Link.Key]
+				end)
 			end
-			function d:Get() return cur end
-			function d:SetItems(t, keep)
-				list = type(t) == "table" and t or {}
-				if not keep then d:Set(nil, true) end
+		end
+	end
+	ZB7.ThemeLinks = Alive
+
+	for _, Win in ZB7.Windows do
+		local Canvas = Win.Canvas
+		if not Canvas then
+			continue
+		end
+		pcall(function() Canvas.BackgroundColor3 = T.Background end)
+		local Stroke = Canvas:FindFirstChildOfClass("UIStroke")
+		if Stroke then pcall(function() Stroke.Color = T.Border end) end
+
+		local Header = Canvas:FindFirstChild("Header")
+		if Header then
+			Header.BackgroundColor3 = T.SurfaceAlt
+			local Hs = Header:FindFirstChildOfClass("UIStroke")
+			if Hs then Hs.Color = T.Border end
+			local Search = Header:FindFirstChild("Search")
+			if Search and Search:IsA("GuiObject") then
+				Search.BackgroundColor3 = T.Background
 			end
-			function d:AddItem(v) table.insert(list, v) end
-			local function open()
-				local q = ""
-				local h = math.min(#list * 24 + 30, 210)
-				openPopup(box, math.max(box.AbsoluteSize.X / scale.Scale, 140), h, function(p, pc)
-					local sb = new("TextBox", {BackgroundColor3 = T.bg, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 26),
-						ClearTextOnFocus = false, Font = T.mono, TextSize = 12, TextColor3 = T.text, PlaceholderText = "Search",
-						PlaceholderColor3 = T.dim, Text = "", TextXAlignment = LEFT}, p)
-					pad(sb, 8, 0, 8, 0)
-					new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 1)}, p)
-					local sc = new("ScrollingFrame", {BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 28),
-						Size = UDim2.new(1, 0, 1, -28), CanvasSize = UDim2.new(), AutomaticCanvasSize = AY, ScrollBarThickness = 3,
-						ScrollBarImageColor3 = T.stroke2}, p)
-					new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, sc)
-					local function fill()
-						for _, c in ipairs(sc:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
-						for i, item in ipairs(list) do
-							local s = tostring(item)
-							if q == "" or string.find(string.lower(s), q, 1, true) then
-								local on = item == cur
-								local it = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = on and acc.a or T.hover,
-									BackgroundTransparency = on and 0.88 or 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = i}, sc)
-								local tl = label(it, {Text = s, Font = T.mono, TextSize = 12, Position = UDim2.fromOffset(on and 18 or 10, 0),
-									Size = UDim2.new(1, -20, 1, 0), TextColor3 = on and lighten(acc.a, 0.35) or T.sub,
-									TextTruncate = Enum.TextTruncate.AtEnd})
-								if on then new("Frame", {BackgroundColor3 = acc.a, BorderSizePixel = 0, Position = UDim2.new(0, 8, 0.5, -2),
-									Size = UDim2.fromOffset(4, 4)}, it) end
-								it.MouseEnter:Connect(function() if not on then it.BackgroundTransparency = 0.5; tl.TextColor3 = T.text end end)
-								it.MouseLeave:Connect(function() if not on then it.BackgroundTransparency = 1; tl.TextColor3 = T.sub end end)
-								it.Activated:Connect(function() d:Set(item); closePopup() end)
+		end
+		local Footer = Canvas:FindFirstChild("Footer")
+		if Footer then
+			Footer.BackgroundColor3 = T.Surface
+			local Fs = Footer:FindFirstChildOfClass("UIStroke")
+			if Fs then Fs.Color = T.Border end
+			for _, L in Footer:GetChildren() do
+				if L:IsA("TextLabel") then
+					L.TextColor3 = T.Text
+				end
+			end
+		end
+		local Sidebar = Canvas:FindFirstChild("Sidebar")
+		if Sidebar then
+			Sidebar.BackgroundColor3 = T.Surface
+			local Logo = Sidebar:FindFirstChild("Logo")
+			if Logo then
+				for _, Ch in Logo:GetChildren() do
+					if Ch:IsA("ImageLabel") then
+						Ch.ImageColor3 = T.Accent
+					end
+				end
+			end
+			local PB = Sidebar:FindFirstChild("PageButtons")
+			if PB and PB:IsA("ScrollingFrame") then
+				PB.ScrollBarImageColor3 = T.Accent
+			end
+		end
+
+		for _, Page in (Win.Pages or {}) do
+			if Page.Gradient then PaintGrad(Page.Gradient) end
+			if Page.Indicator then
+				pcall(function() Page.Indicator.BackgroundColor3 = RGB(255, 255, 255) end)
+			end
+			if Page.IndicatorGlow then
+				pcall(function()
+					if Page.IndicatorGlow:IsA("Frame") then
+						Page.IndicatorGlow.BackgroundColor3 = T.Accent
+					elseif Page.IndicatorGlow:IsA("ImageLabel") then
+						Page.IndicatorGlow.ImageColor3 = T.Accent
+					end
+				end)
+			end
+			if Page.IndicatorBloom then
+				pcall(function() Page.IndicatorBloom.ImageColor3 = T.Accent end)
+			end
+			if Page.IconLabel then
+				if Page.Opened then
+					Page.IconLabel.ImageTransparency = 0
+					Page.IconLabel.ImageColor3 = RGB(255, 255, 255)
+				else
+					Page.IconLabel.ImageTransparency = 0.5
+					Page.IconLabel.ImageColor3 = RGB(255, 255, 255)
+				end
+			end
+			for _, Sub in (Page.SubPages or {}) do
+				local Btn = Sub.Button
+				if Btn then
+					local Grad = Btn:FindFirstChildOfClass("UIGradient")
+					PaintGrad(Grad)
+					if not (Page.ActiveSubPage == Sub) then
+						Btn.BackgroundColor3 = T.Background
+					end
+				end
+			end
+		end
+	end
+
+	-- Sections / elements walk
+	for _, Section in (ZB7.Sections or {}) do
+		local Frame = Section.Frame
+		if Frame and Frame.Parent then
+			pcall(function() Frame.BackgroundColor3 = T.Surface end)
+			local St = Frame:FindFirstChildOfClass("UIStroke")
+			if St then pcall(function() St.Color = T.SectionBorder or T.Border end) end
+		end
+	end
+
+	if ZB7.Watermark and ZB7.Watermark.Frame then
+		ZB7.Watermark.Frame.BackgroundColor3 = T.Surface
+		local Stroke = ZB7.Watermark.Frame:FindFirstChildOfClass("UIStroke")
+		if Stroke then Stroke.Color = T.Border end
+		if ZB7.Watermark.Accent then
+			ZB7.Watermark.Accent.BackgroundColor3 = T.Accent
+			PaintGrad(ZB7.Watermark.Accent:FindFirstChildOfClass("UIGradient"))
+		end
+		if ZB7.Watermark.Label then
+			ZB7.Watermark.Label.TextColor3 = T.Text
+		end
+	end
+	if ZB7.KeybindList and ZB7.KeybindList.Frame then
+		ZB7.KeybindList.Frame.BackgroundColor3 = T.Surface
+		local Stroke = ZB7.KeybindList.Frame:FindFirstChildOfClass("UIStroke")
+		if Stroke then Stroke.Color = T.Border end
+		if ZB7.KeybindList.Accent then
+			ZB7.KeybindList.Accent.BackgroundColor3 = T.Accent
+			PaintGrad(ZB7.KeybindList.Accent:FindFirstChildOfClass("UIGradient"))
+		end
+		local Header = ZB7.KeybindList.Frame:FindFirstChild("Header")
+		if Header then Header.BackgroundColor3 = T.SurfaceAlt end
+	end
+end
+
+ZB7.Folder = "zb7"
+ZB7.ConfigExtension = ".json"
+ZB7.Autoload = nil
+ZB7.MenuKey = EKC.LeftAlt
+ZB7.MenuOpen = true
+ZB7.Windows = {}
+ZB7.Auth = {
+	Enabled = false;
+	Validated = true;
+	Token = nil;
+	ExpiresAt = nil;
+	ShowExpiry = false;
+	WatermarkExpiry = false;
+	Options = nil;
+}
+
+local function HasFS(): boolean
+	return typeof(writefile) == "function" and typeof(readfile) == "function"
+end
+
+local function EnsureFolder()
+	if typeof(isfolder) == "function" and typeof(makefolder) == "function" then
+		if not isfolder(ZB7.Folder) then
+			pcall(makefolder, ZB7.Folder)
+		end
+	end
+end
+
+ZB7.SetConfigFolder = function(Path: string)
+	if type(Path) ~= "string" or Path == "" then
+		return ZB7.Folder
+	end
+	Path = Path:gsub("^/+", ""):gsub("/+$", ""):gsub("%.%.", "")
+	if Path == "" then
+		Path = "zb7"
+	end
+	ZB7.Folder = Path
+	EnsureFolder()
+	return ZB7.Folder
+end
+
+local function ConfigPath(Name: string): string
+	return ZB7.Folder .. "/" .. Name .. ZB7.ConfigExtension
+end
+
+local function EncodeColor(Color: Color3): { number }
+	return { MR(Color.R * 255), MR(Color.G * 255), MR(Color.B * 255) }
+end
+
+local function DecodeColor(Value: any): Color3?
+	if typeof(Value) == "Color3" then
+		return Value
+	end
+	if type(Value) == "table" and #Value >= 3 then
+		return RGB(Value[1], Value[2], Value[3])
+	end
+	return nil
+end
+
+
+ZB7.GetLayout = function()
+	local Layout = {
+		Tabs = {};
+		Sections = {};
+		KeybindList = nil;
+		Watermark = nil;
+	}
+	for _, Win in ZB7.Windows do
+		for _, Page in (Win.Pages or {}) do
+			local Id = tostring(Page.Icon or "") .. ":" .. tostring(Page.Button and Page.Button.LayoutOrder or 0)
+			if Page.Button then
+				TIS(Layout.Tabs, {
+					Icon = Page.Icon;
+					Order = Page.Button.LayoutOrder;
+				})
+			end
+			for _, Sub in (Page.SubPages or {}) do
+				-- sections live under subpages via ZB7.Sections
+			end
+		end
+	end
+	for _, Section in (ZB7.Sections or {}) do
+		if Section.Frame then
+			TIS(Layout.Sections, {
+				Name = Section.Name;
+				Side = Section.Side;
+				Order = Section.Frame.LayoutOrder;
+			})
+		end
+	end
+	if ZB7.KeybindList and ZB7.KeybindList.Frame then
+		local P = ZB7.KeybindList.Frame.Position
+		Layout.KeybindList = { X = P.X.Offset; Y = P.Y.Offset }
+	end
+	if ZB7.Watermark and ZB7.Watermark.Frame then
+		local P = ZB7.Watermark.Frame.Position
+		Layout.Watermark = { X = P.X.Offset; Y = P.Y.Offset }
+	end
+	return Layout
+end
+
+ZB7.SaveLayout = function()
+	-- persisted via next config save; also write layout.json if FS available
+	if not HasFS or not HasFS() then
+		return
+	end
+	EnsureFolder()
+	local Ok, Enc = pcall(function()
+		return game:GetService("HttpService"):JSONEncode(ZB7.GetLayout())
+	end)
+	if Ok and Enc and writefile then
+		pcall(writefile, ZB7.Folder .. "/layout.json", Enc)
+	end
+end
+
+ZB7.ApplyLayout = function(Layout)
+	if type(Layout) ~= "table" then return end
+	if type(Layout.Tabs) == "table" then
+		for _, Win in ZB7.Windows do
+			for _, Entry in Layout.Tabs do
+				for _, Page in (Win.Pages or {}) do
+					if Page.Icon == Entry.Icon and Page.Button and type(Entry.Order) == "number" then
+						Page.Button.LayoutOrder = Entry.Order
+						Page.LayoutOrder = Entry.Order
+					end
+				end
+			end
+		end
+	end
+	if type(Layout.Sections) == "table" then
+		for _, Entry in Layout.Sections do
+			for _, Section in (ZB7.Sections or {}) do
+				if Section.Name == Entry.Name and Section.Frame then
+					if Entry.Order then Section.Frame.LayoutOrder = Entry.Order end
+					if Entry.Side and Section.Side ~= Entry.Side then
+						-- move column if possible
+						local Frame = Section.Frame
+						local Parent = Frame.Parent and Frame.Parent.Parent
+						if Parent then
+							local Col = Parent:FindFirstChild(Entry.Side)
+							if Col then
+								Frame.Parent = Col
+								Section.Side = Entry.Side
 							end
 						end
 					end
-					pc(sb:GetPropertyChangedSignal("Text"), function() q = string.lower(sb.Text); fill() end)
-					fill()
-				end, function() tween(st, {Color = T.stroke2}); arrow.Text = "v" end)
-				tween(st, {Color = acc.a})
-				arrow.Text = "^"
-			end
-			box.Activated:Connect(open)
-			push = flagger(ctx, text, o, function() return cur end, function(v) d:Set(v) end, d)
-			if o.default ~= nil then d:Set(o.default, true) elseif o.select_first and list[1] ~= nil then d:Set(list[1], true) end
-			return d, r
-		end
-
-		function api:AddMultiDropdown(text, cb, o)
-			text, cb, o = tostring(text or "Multi"), isFn(cb) and cb or function() end, opt(o)
-			local list = type(o.items) == "table" and o.items or {}
-			local r = addRow(ctx, text, 28, o)
-			title(r, text, 170)
-			local box = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.bg, BorderSizePixel = 0,
-				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(140, 20)}, r)
-			local st = stroke(box, T.stroke2)
-			local sel = label(box, {Font = T.mono, TextSize = 12, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -24, 1, 0),
-				TextTruncate = Enum.TextTruncate.AtEnd, Text = "None", TextColor3 = T.dim})
-			local arrow = label(box, {Text = "v", Font = T.bold, TextSize = 10, TextColor3 = T.dim, TextXAlignment = CENTER,
-				AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(18, 20)})
-			local chosen, push = {}, function() end
-			local function summary()
-				local out = {}
-				for _, item in ipairs(list) do if chosen[item] then out[#out + 1] = tostring(item) end end
-				return out
-			end
-			local function refresh()
-				local s = summary()
-				sel.Text = #s == 0 and "None" or table.concat(s, ", ")
-				sel.TextColor3 = #s == 0 and T.dim or T.text
-			end
-			local d = {}
-			function d:Get() return summary() end
-			function d:Set(t, silent)
-				chosen = {}
-				for _, v in ipairs(type(t) == "table" and t or {}) do chosen[v] = true end
-				refresh()
-				push(summary())
-				if not silent then pcall(cb, summary()) end
-			end
-			function d:SetItems(t) list = type(t) == "table" and t or {}; chosen = {}; refresh() end
-			box.Activated:Connect(function()
-				local h = math.min(#list * 24 + 4, 200)
-				openPopup(box, math.max(box.AbsoluteSize.X / scale.Scale, 150), h, function(p)
-					local sc = new("ScrollingFrame", {BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1),
-						CanvasSize = UDim2.new(), AutomaticCanvasSize = AY, ScrollBarThickness = 3, ScrollBarImageColor3 = T.stroke2}, p)
-					new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, sc)
-					pad(sc, 0, 2, 0, 2)
-					for i, item in ipairs(list) do
-						local it = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.hover, BackgroundTransparency = 1,
-							BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = i}, sc)
-						local boxm = new("Frame", {BackgroundColor3 = chosen[item] and acc.a or T.off, BorderSizePixel = 0,
-							Position = UDim2.new(0, 10, 0.5, -6), Size = UDim2.fromOffset(12, 12)}, it)
-						local ck = label(boxm, {Text = "x", Font = T.bold, TextSize = 11, TextColor3 = T.bg, TextXAlignment = CENTER,
-							Size = UDim2.fromScale(1, 1), Visible = chosen[item] == true})
-						label(it, {Text = tostring(item), Font = T.mono, TextSize = 12, Position = UDim2.fromOffset(30, 0),
-							Size = UDim2.new(1, -36, 1, 0), TextColor3 = T.sub, TextTruncate = Enum.TextTruncate.AtEnd})
-						it.MouseEnter:Connect(function() it.BackgroundTransparency = 0.5 end)
-						it.MouseLeave:Connect(function() it.BackgroundTransparency = 1 end)
-						it.Activated:Connect(function()
-							chosen[item] = not chosen[item] or nil
-							boxm.BackgroundColor3 = chosen[item] and acc.a or T.off
-							ck.Visible = chosen[item] == true
-							refresh()
-							push(summary())
-							pcall(cb, summary())
-						end)
-					end
-				end, function() tween(st, {Color = T.stroke2}); arrow.Text = "v" end)
-				tween(st, {Color = acc.a})
-				arrow.Text = "^"
-			end)
-			push = flagger(ctx, text, o, summary, function(v) d:Set(v) end, d)
-			if type(o.default) == "table" then d:Set(o.default, true) end
-			return d, r
-		end
-
-		function api:AddColorPicker(text, cb, o)
-			text, cb, o = tostring(text or "Color"), isFn(cb) and cb or function() end, opt(o)
-			local r = addRow(ctx, text, 28, o)
-			title(r, text, 100)
-			local sw = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = o.default or acc.a, BorderSizePixel = 0,
-				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(34, 16)}, r)
-			stroke(sw, T.stroke2)
-			local h, s, vv = (o.default or acc.a):ToHSV()
-			local push = function() end
-			local d = {}
-			local function current() return Color3.fromHSV(h, s, vv) end
-			local function apply(silent)
-				sw.BackgroundColor3 = current()
-				push(current())
-				if not silent then pcall(cb, current()) end
-			end
-			function d:Get() return current() end
-			function d:Set(c, silent)
-				if typeof(c) ~= "Color3" then return end
-				h, s, vv = c:ToHSV()
-				apply(silent)
-			end
-			sw.Activated:Connect(function()
-				openPopup(sw, 190, 196, function(p, pc)
-					local sv = new("ImageButton", {AutoButtonColor = false, Image = "", BackgroundColor3 = Color3.fromHSV(h, 1, 1),
-						BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(174, 110)}, p)
-					local wg = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1)}, sv)
-					new("UIGradient", {Transparency = NumberSequence.new(0, 1)}, wg)
-					local bgd = new("Frame", {BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1)}, sv)
-					new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new(1, 0)}, bgd)
-					local pin = new("Frame", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(8, 8), ZIndex = 3}, sv)
-					stroke(pin, Color3.new(1, 1, 1), 1)
-					local hb = new("ImageButton", {AutoButtonColor = false, Image = "", BackgroundColor3 = Color3.new(1, 1, 1),
-						BorderSizePixel = 0, Position = UDim2.fromOffset(8, 126), Size = UDim2.fromOffset(174, 12)}, p)
-					local seq = {}
-					for i = 0, 6 do table.insert(seq, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6 == 1 and 0.999 or i / 6, 1, 1))) end
-					new("UIGradient", {Color = ColorSequence.new(seq)}, hb)
-					local hpin = new("Frame", {BackgroundColor3 = T.text, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0),
-						Size = UDim2.fromOffset(3, 12), ZIndex = 3}, hb)
-					local hex = new("TextBox", {BackgroundColor3 = T.bg, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 146),
-						Size = UDim2.fromOffset(84, 22), ClearTextOnFocus = false, Font = T.mono, TextSize = 12, TextColor3 = T.text,
-						Text = "", TextXAlignment = CENTER}, p)
-					stroke(hex, T.stroke2)
-					local function sync()
-						sv.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
-						pin.Position = UDim2.fromScale(s, 1 - vv)
-						hpin.Position = UDim2.fromScale(h, 0)
-						hex.Text = hexOf(current())
-					end
-					sv.InputBegan:Connect(function(input)
-						if not isPress(input) then return end
-						beginDrag(input, function(pos)
-							s = math.clamp((pos.X - sv.AbsolutePosition.X) / sv.AbsoluteSize.X, 0, 1)
-							vv = 1 - math.clamp((pos.Y - sv.AbsolutePosition.Y) / sv.AbsoluteSize.Y, 0, 1)
-							sync(); apply()
-						end)
-					end)
-					hb.InputBegan:Connect(function(input)
-						if not isPress(input) then return end
-						beginDrag(input, function(pos)
-							h = math.clamp((pos.X - hb.AbsolutePosition.X) / hb.AbsoluteSize.X, 0, 1)
-							sync(); apply()
-						end)
-					end)
-					hex.FocusLost:Connect(function()
-						local c = parseHex(hex.Text)
-						if c then h, s, vv = c:ToHSV(); apply() end
-						sync()
-					end)
-					local rb = new("TextButton", {AutoButtonColor = false, Text = "Reset", Font = T.ui, TextSize = 12, TextColor3 = T.sub,
-						BackgroundColor3 = T.element, BorderSizePixel = 0, Position = UDim2.fromOffset(98, 146), Size = UDim2.fromOffset(84, 22)}, p)
-					stroke(rb, T.stroke2)
-					rb.Activated:Connect(function() if o.default then h, s, vv = o.default:ToHSV() else h, s, vv = acc.a:ToHSV() end sync(); apply() end)
-					local ptxt = label(p, {Text = "", Font = T.mono, TextSize = 10, TextColor3 = T.dim, Position = UDim2.fromOffset(8, 174),
-						Size = UDim2.new(1, -16, 0, 16)})
-					ptxt.Text = text
-					sync()
-				end)
-			end)
-			push = flagger(ctx, text, o, current, function(c) d:Set(c) end, d)
-			if o.default then apply(true) end
-			return d, r
-		end
-
-		function api:AddConsole(o)
-			o = opt(o)
-			local h = tonumber(o.height) or 150
-			local hr = holderRow(ctx, "console", h)
-			local fr = new("Frame", {BackgroundColor3 = T.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true}, hr)
-			stroke(fr, T.stroke2)
-			local sc = new("ScrollingFrame", {BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1),
-				CanvasSize = UDim2.new(), AutomaticCanvasSize = AY, ScrollBarThickness = 3, ScrollBarImageColor3 = T.stroke2}, fr)
-			new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 1)}, sc)
-			pad(sc, 8, 6, 8, 6)
-			local n = 0
-			local colors = {ok = T.good, info = T.sub, warn = T.warn, error = T.bad}
-			local d = {}
-			function d:Log(text, kind)
-				n = n + 1
-				kind = colors[kind] and kind or "info"
-				local stamp = os.date("%H:%M:%S")
-				local l = label(sc, {Font = T.mono, TextSize = 11, RichText = true, TextWrapped = true, AutomaticSize = AY,
-					Size = UDim2.new(1, 0, 0, 14), LayoutOrder = n, TextColor3 = colors[kind],
-					Text = string.format('<font color="#7d828e">%s</font>  %s', stamp, tostring(text):gsub("<", "&lt;"))})
-				if n > 200 then
-					for _, c in ipairs(sc:GetChildren()) do
-						if c:IsA("TextLabel") and c.LayoutOrder == n - 200 then c:Destroy() end
-					end
-				end
-				sc.CanvasPosition = Vector2.new(0, 1e6)
-			end
-			function d:Clear()
-				for _, c in ipairs(sc:GetChildren()) do if c:IsA("TextLabel") then c:Destroy() end end
-				n = 0
-			end
-			return d, hr
-		end
-
-		function api:AddList(text, cb, o)
-			text, cb, o = tostring(text or "List"), isFn(cb) and cb or function() end, opt(o)
-			local items = type(o.items) == "table" and o.items or {}
-			local h = tonumber(o.height) or 120
-			local hr = holderRow(ctx, text, h)
-			local fr = new("Frame", {BackgroundColor3 = T.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true}, hr)
-			stroke(fr, T.stroke2)
-			local sc = new("ScrollingFrame", {BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1),
-				CanvasSize = UDim2.new(), AutomaticCanvasSize = AY, ScrollBarThickness = 3, ScrollBarImageColor3 = T.stroke2}, fr)
-			new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, sc)
-			local cur
-			local d = {}
-			local function build()
-				for _, c in ipairs(sc:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
-				for i, item in ipairs(items) do
-					local on = item == cur
-					local b = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = acc.a,
-						BackgroundTransparency = on and 0.88 or 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = i}, sc)
-					label(b, {Text = tostring(item), Font = T.mono, TextSize = 12, TextColor3 = on and T.text or T.sub,
-						Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -16, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd})
-					if on then new("Frame", {BackgroundColor3 = acc.a, BorderSizePixel = 0, Size = UDim2.new(0, 2, 1, 0)}, b) end
-					b.MouseEnter:Connect(function() if item ~= cur then b.BackgroundTransparency = 0.94 end end)
-					b.MouseLeave:Connect(function() if item ~= cur then b.BackgroundTransparency = 1 end end)
-					b.Activated:Connect(function() cur = item; build(); pcall(cb, item) end)
 				end
 			end
-			function d:SetItems(t) items = type(t) == "table" and t or {}; if cur and not table.find(items, cur) then cur = nil end build() end
-			function d:Get() return cur end
-			function d:Set(v, silent) cur = v; build(); if not silent and v ~= nil then pcall(cb, v) end end
-			build()
-			return d, hr
 		end
-
-		function api:AddFolder(name, o)
-			name, o = tostring(name or "Folder"), opt(o)
-			local frame = new("Frame", {Name = name, BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0)})
-			place(ctx, frame)
-			new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, frame)
-			local head = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.element, BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1}, frame)
-			stroke(head, T.stroke)
-			local arrow = label(head, {Text = ">", Font = T.bold, TextSize = 11, TextColor3 = T.dim, TextXAlignment = CENTER,
-				Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(18, 26)})
-			label(head, {Text = name, Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -30, 1, 0)})
-			local body = new("Frame", {BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0), Visible = false,
-				LayoutOrder = 2}, frame)
-			new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, body)
-			pad(body, 8, 2, 0, 2)
-			head.Activated:Connect(function()
-				body.Visible = not body.Visible
-				arrow.Text = body.Visible and "v" or ">"
-			end)
-			if o.open then body.Visible = true; arrow.Text = "v" end
-			local sub = {tab = ctx.tab, target = body, section = {rows = {}, frame = frame, parent = ctx.section}, boxed = false, scroll = ctx.scroll}
-			local data = {}
-			bind(data, sub)
-			function data:Open(b) body.Visible = b and true or false; arrow.Text = body.Visible and "v" or ">" end
-			return data, frame
+	end
+	if Layout.KeybindList and ZB7.KeybindList and ZB7.KeybindList.Frame then
+		local X, Y = Layout.KeybindList.X, Layout.KeybindList.Y
+		if type(X) == "number" and type(Y) == "number" then
+			ZB7.KeybindList.Frame.Position = ClampToScreen(ZB7.KeybindList.Frame, UFO(X, Y))
 		end
-
-		function api:AddSection(name, side)
-			if not ctx.tab or ctx.section then return api:AddFolder(name, {open = true}) end
-			local tab = ctx.tab
-			local parent
-			if side == "right" or side == 2 then parent = tab.right
-			elseif side == "left" or side == 1 then parent = tab.left
-			else parent = tab.flip and tab.right or tab.left; tab.flip = not tab.flip end
-			if options.columns == 1 then parent = tab.left end
-			local frame = new("Frame", {Name = tostring(name), BackgroundColor3 = T.panel, BackgroundTransparency = 0.12, BorderSizePixel = 0,
-				AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = #tab.sections + 1}, parent)
-			stroke(frame, T.stroke)
-			new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, frame)
-			local head = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1}, frame)
-			new("Frame", {BackgroundColor3 = T.stroke, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1)}, head)
-			local sq = new("Frame", {BackgroundColor3 = acc.a, BorderSizePixel = 0, Position = UDim2.new(0, 10, 0.5, -3), Size = UDim2.fromOffset(6, 6)}, head)
-			accentBg(sq)
-			label(head, {Text = string.upper(tostring(name)), Font = T.bold, TextSize = 11, TextColor3 = T.sub,
-				Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -30, 1, 0)})
-			local body = new("Frame", {BackgroundTransparency = 1, AutomaticSize = AY, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2}, frame)
-			new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, body)
-			pad(body, 0, 4, 0, 4)
-			local s = {rows = {}, frame = frame}
-			table.insert(tab.sections, s)
-			local data = {}
-			bind(data, {tab = tab, target = body, section = s, boxed = false, scroll = ctx.scroll})
-			return data, frame
+	end
+	if Layout.Watermark and ZB7.Watermark and ZB7.Watermark.Frame then
+		local X, Y = Layout.Watermark.X, Layout.Watermark.Y
+		if type(X) == "number" and type(Y) == "number" then
+			ZB7.Watermark.Frame.Position = ClampToScreen(ZB7.Watermark.Frame, UFO(X, Y))
 		end
+	end
+end
 
-		-- ready-made panels -------------------------------------------------------------------------------
-		local PRESETS = {
-			{"Ember", Color3.fromRGB(255, 90, 54)}, {"Cobalt", Color3.fromRGB(61, 123, 255)}, {"Mint", Color3.fromRGB(47, 211, 154)},
-			{"Violet", Color3.fromRGB(139, 108, 255)}, {"Amber", Color3.fromRGB(242, 184, 75)}, {"Rose", Color3.fromRGB(255, 77, 141)},
-			{"Cyan", Color3.fromRGB(40, 199, 224)}, {"Ash", Color3.fromRGB(201, 204, 212)},
+ZB7.GetConfig = function()
+	local Data = {
+		Flags = {};
+		Theme = {};
+		Layout = ZB7.GetLayout and ZB7.GetLayout() or {};
+		MenuKey = ZB7.MenuKey and ZB7.MenuKey.Name or "LeftAlt";
+	}
+
+	for Flag, Entry in ZB7.Flags do
+		local Value = Entry.Value
+		if typeof(Value) == "Color3" then
+			Data.Flags[Flag] = {
+				Type = "Color3";
+				Color = EncodeColor(Value);
+				Transparency = Entry.Transparency or 0;
+			}
+		elseif typeof(Value) == "EnumItem" then
+			Data.Flags[Flag] = { Type = "Enum"; EnumType = tostring(Value.EnumType); Name = Value.Name }
+		elseif type(Value) == "table" then
+			Data.Flags[Flag] = { Type = "table"; Value = Value }
+		else
+			Data.Flags[Flag] = { Type = type(Value); Value = Value }
+		end
+	end
+
+	for Key, Color in ZB7.Theme do
+		if typeof(Color) == "Color3" then
+			Data.Theme[Key] = EncodeColor(Color)
+		end
+	end
+
+	if ZB7.KeybindList and ZB7.KeybindList.Frame then
+		local P = ZB7.KeybindList.Frame.Position
+		Data.KeybindListPos = { X = P.X.Offset; Y = P.Y.Offset }
+	elseif ZB7.KeybindList and ZB7.KeybindList.SavedPos then
+		Data.KeybindListPos = ZB7.KeybindList.SavedPos
+	end
+
+	return Data
+end
+
+ZB7.SetFlag = function(Flag: string, Value: any, Transparency: number?)
+	local Entry = ZB7.Flags[Flag]
+	if not Entry then
+		return
+	end
+	if Entry.Set then
+		if Transparency ~= nil then
+			Entry.Set(Value, Transparency)
+		elseif type(Value) == "boolean" then
+
+			Entry.Set(Value, true)
+		else
+			Entry.Set(Value)
+		end
+	else
+		Entry.Value = Value
+	end
+end
+
+ZB7.LoadConfigData = function(Data: {})
+	if type(Data) ~= "table" then
+		return
+	end
+
+	if type(Data.Theme) == "table" then
+		for Key, Value in Data.Theme do
+			local Color = DecodeColor(Value)
+			if Color then
+				ZB7.Theme[Key] = Color
+			end
+		end
+	end
+
+	if type(Data.KeybindListPos) == "table" then
+		ZB7.KeybindList = ZB7.KeybindList or {}
+		ZB7.KeybindList.SavedPos = {
+			X = tonumber(Data.KeybindListPos.X) or 18;
+			Y = tonumber(Data.KeybindListPos.Y) or 200;
 		}
-		function api:AddThemeSettings()
-			local hr = holderRow(ctx, "theme presets", 34)
-			new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
-				VerticalAlignment = Enum.VerticalAlignment.Center}, hr)
-			for _, p in ipairs(PRESETS) do
-				local b = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = p[2], BorderSizePixel = 0,
-					Size = UDim2.fromOffset(28, 22)}, hr)
-				b.MouseEnter:Connect(function() tween(b, {Size = UDim2.fromOffset(28, 26)}, 0.08) end)
-				b.MouseLeave:Connect(function() tween(b, {Size = UDim2.fromOffset(28, 22)}, 0.08) end)
-				b.Activated:Connect(function() W:SetAccent(p[2]); W:Notify("Theme", p[1], 1.5) end)
-				tip(b, p[1])
-			end
-			local c1 = api:AddColorPicker("Accent", function(c)
-				if acc.two then W:SetGradient(c, acc.b) else W:SetAccent(c) end
-			end, {default = acc.a, flag = "Theme/Accent"})
-			local c2 = api:AddColorPicker("Second accent", function(c) W:SetGradient(acc.a, c) end,
-				{default = acc.b, flag = "Theme/Accent2"})
-			api:AddSwitch("Two tone accent", function(on)
-				if on then W:SetGradient(acc.a, c2:Get()) else W:SetAccent(acc.a) end
-			end, {default = acc.two, flag = "Theme/TwoTone"})
-			api:AddSlider("Interface scale", function(v) scale.Scale = v end,
-				{min = 0.7, max = 1.3, decimals = 2, default = 1, suffix = "x", flag = "Theme/Scale"})
-			return c1
-		end
-
-		function api:AddBackgroundSettings()
-			api:AddTextBox("Background asset ID", function(t)
-				local id = tostring(t):gsub("%s", "")
-				W:SetBackground(id ~= "" and id or nil)
-			end, {flag = "Background/Id", default = bg.id and tostring(bg.id) or nil, tooltip = "Image ID, rbxassetid:// or a URL"})
-			api:AddDropdown("Placement", function(v) W:SetBackgroundOptions({fit = v}) end,
-				{items = {"Anchor", "Center", "Cover", "Tile"}, default = bg.fit, flag = "Background/Fit"})
-			api:AddSlider("Opacity", function(v) W:SetBackgroundOptions({opacity = v / 100}) end,
-				{min = 0, max = 100, default = math.floor(bg.opacity * 100), suffix = "%", flag = "Background/Opacity"})
-			api:AddSlider("Scale", function(v) W:SetBackgroundOptions({scale = v}) end,
-				{min = 0.4, max = 2, decimals = 1, default = 1, suffix = "x", flag = "Background/Scale"})
-		end
-
-		function api:AddWindowSettings()
-			local kb = api:AddKeybind("Toggle key", function() end,
-				{default = W.ToggleKey, flag = "Window/Key", changed = function(k) if k then W:SetToggleKey(k) end end})
-			api:AddSwitch("Open animation", function(v) options.animation = v end, {default = options.animation, flag = "Window/Anim"})
-			api:AddSwitch("Show FPS and ping", function(v) options.stats = v; statsFrame.Visible = v end,
-				{default = options.stats ~= false, flag = "Window/Stats"})
-			api:AddSwitch("Lock position", function(v) W:Lock(v) end, {default = false, flag = "Window/Lock"})
-			return kb
-		end
-
-		function api:AddConfigs(o)
-			o = opt(o)
-			local selected
-			local nameBox = api:AddTextBox("Config name", function() end, {flag = false})
-			local listUi
-			listUi = api:AddList("Configs", function(v) selected = v end, {items = W:ListConfigs(), height = 110})
-			local function refresh(keep)
-				listUi:SetItems(W:ListConfigs())
-				if keep then listUi:Set(keep, true) end
-			end
-			local row = api:AddHorizontalAlignment()
-			row:AddButton("Create", function()
-				local n = cleanName(nameBox:Get())
-				if n == "" then W:Notify("Config", "Enter a name first", 2.5, "warn") return end
-				local ok, err = W:SaveConfig(n)
-				if ok then selected = n; refresh(n); W:Notify("Config", "Created " .. n, 2.5, "ok")
-				else W:Notify("Config", tostring(err), 3, "error") end
-			end, {primary = true})
-			row:AddButton("Save", function()
-				if not selected then W:Notify("Config", "Select a config", 2.5, "warn") return end
-				local ok, err = W:SaveConfig(selected)
-				if ok then W:Notify("Config", "Saved " .. selected, 2.5, "ok") else W:Notify("Config", tostring(err), 3, "error") end
-			end)
-			row:AddButton("Load", function()
-				if not selected then W:Notify("Config", "Select a config", 2.5, "warn") return end
-				local ok, err = W:LoadConfig(selected)
-				if ok then W:Notify("Config", "Loaded " .. selected, 2.5, "ok") else W:Notify("Config", tostring(err), 3, "error") end
-			end)
-			row:AddButton("Delete", function()
-				if not selected then return end
-				local ok, err = W:DeleteConfig(selected)
-				if ok then W:Notify("Config", "Deleted " .. selected, 2.5); selected = nil; refresh()
-				else W:Notify("Config", tostring(err), 3, "error") end
-			end, {danger = true})
-			api:AddSwitch("Autoload selected", function(on)
-				if not selected then return end
-				W:SetAutoload(on and selected or nil)
-			end, {flag = false, tooltip = "Load this config when the script starts"})
-			refresh()
-			local auto = W:GetAutoload()
-			if auto and o.autoload ~= false then
-				task.defer(function()
-					if table.find(W:ListConfigs(), auto) then
-						selected = auto
-						listUi:Set(auto, true)
-						W:LoadConfig(auto)
-						W:Notify("Config", "Autoloaded " .. auto, 2.5, "ok")
-					end
-				end)
-			end
-			return {Refresh = refresh}
+		if ZB7.KeybindList.Frame then
+			local Pos = UFO(ZB7.KeybindList.SavedPos.X, ZB7.KeybindList.SavedPos.Y)
+			ZB7.KeybindList.Frame.Position = ClampToScreen(ZB7.KeybindList.Frame, Pos)
 		end
 	end
 
-	-- config io --------------------------------------------------------------------------------------------------------------
-	local cfgFolder = options.config_folder or ("Elerium/" .. cleanName(title))
-	local function cfgPath(n) return cfgFolder .. "/" .. cleanName(n) .. ".json" end
-	function W:ListConfigs()
-		local out = {}
-		if fsReady() and type(listfiles) == "function" then
-			ensureFolder(cfgFolder)
-			local ok, files = pcall(listfiles, cfgFolder)
-			if ok then
-				for _, f in ipairs(files) do
-					local n = tostring(f):match("([^/\\]+)%.json$")
-					if n then out[#out + 1] = n end
+	if type(Data.MenuKey) == "string" and EKC[Data.MenuKey] then
+		ZB7.MenuKey = EKC[Data.MenuKey]
+	end
+
+	if type(Data.Flags) == "table" then
+		for Flag, Packed in Data.Flags do
+			local Entry = ZB7.Flags[Flag]
+			if Entry and type(Packed) == "table" then
+				local Type = Packed.Type
+				if Type == "Color3" then
+					local Color = DecodeColor(Packed.Color)
+					if Color then
+						ZB7.SetFlag(Flag, Color, Packed.Transparency)
+					end
+				elseif Type == "Enum" and Packed.Name then
+					local EnumRoot = Enum
+					local EnumType = EnumRoot[Packed.EnumType]
+					if EnumType and EnumType[Packed.Name] then
+						ZB7.SetFlag(Flag, EnumType[Packed.Name])
+					end
+				elseif Type == "table" then
+					ZB7.SetFlag(Flag, Packed.Value)
+				else
+					ZB7.SetFlag(Flag, Packed.Value)
 				end
 			end
 		end
-		table.sort(out)
-		return out
 	end
-	function W:SaveConfig(name)
-		if not fsReady() then return false, "Executor has no file access" end
-		name = cleanName(name)
-		if name == "" then return false, "Invalid name" end
-		ensureFolder(cfgFolder)
-		local data = {}
-		for _, k in ipairs(order) do
-			local ok, v = pcall(items[k].get)
-			if ok and v ~= nil then data[k] = deepEncode(v) end
-		end
-		local ok, err = pcall(function() writefile(cfgPath(name), HttpService:JSONEncode(data)) end)
-		if not ok then return false, tostring(err) end
+end
+
+ZB7.SaveConfig = function(Name: string)
+	if not HasFS() then
+		warn("[zb7] writefile/readfile unavailable in this environment")
+		return false
+	end
+	EnsureFolder()
+	Name = tostring(Name or "default"):gsub("[^%w%-%_ ]", "")
+	if Name == "" then Name = "default" end
+	local Data = ZB7.GetConfig()
+	Data.Name = Name
+	Data.SavedAt = os.date("%Y-%m-%d %H:%M:%S")
+	local Ok, Encoded = pcall(function()
+		return game:GetService("HttpService"):JSONEncode(Data)
+	end)
+	if not Ok then
+		warn("[zb7] failed to encode config", Encoded)
+		return false
+	end
+	local Path = ConfigPath(Name)
+	local WOk, WErr = pcall(writefile, Path, Encoded)
+	if not WOk then
+		warn("[zb7] writefile failed", WErr)
+		return false
+	end
+	return true
+end
+
+ZB7.LoadConfig = function(Name: string)
+	if not HasFS() then
+		warn("[zb7] writefile/readfile unavailable in this environment")
+		return false
+	end
+	Name = tostring(Name or "default")
+	local Path = ConfigPath(Name)
+	local Exists = true
+	if typeof(isfile) == "function" then
+		Exists = isfile(Path)
+	end
+	if not Exists then
+		warn("[zb7] config not found:", Name)
+		return false
+	end
+	local ROk, Raw = pcall(readfile, Path)
+	if not ROk then
+		warn("[zb7] readfile failed", Raw)
+		return false
+	end
+	local Ok, Data = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(Raw)
+	end)
+	if not Ok or type(Data) ~= "table" then
+		warn("[zb7] invalid config:", Name)
+		return false
+	end
+	ZB7.LoadConfigData(Data)
+	if ZB7.ApplyTheme then
+		ZB7.ApplyTheme()
+	end
+	if ZB7.SyncThemePickers then
+		ZB7.SyncThemePickers()
+	end
+	return true
+end
+
+ZB7.DeleteConfig = function(Name: string)
+	if not delfile or not isfile then
+		return false
+	end
+	local Path = ConfigPath(Name)
+	if isfile(Path) then
+		delfile(Path)
 		return true
 	end
-	function W:LoadConfig(name)
-		if not fsReady() then return false, "Executor has no file access" end
-		local path = cfgPath(name)
-		if not isfile(path) then return false, "Config not found" end
-		local ok, data = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
-		if not ok or type(data) ~= "table" then return false, "Config is corrupted" end
-		for _, k in ipairs(order) do
-			if data[k] ~= nil then
-				local val = deepDecode(data[k])
-				if val ~= nil then pcall(items[k].set, val) end
+	return false
+end
+
+ZB7.ListConfigs = function(): { string }
+	local List = {}
+	if not listfiles then
+		return List
+	end
+	EnsureFolder()
+	local Ok, Files = pcall(listfiles, ZB7.Folder)
+	if not Ok or type(Files) ~= "table" then
+		return List
+	end
+	for _, Path in Files do
+		local Name = tostring(Path):match("([^/\\]+)%.json$")
+		if Name then
+			TIS(List, Name)
+		end
+	end
+	table.sort(List)
+	return List
+end
+
+ZB7.SetAutoload = function(Name: string?)
+	ZB7.Autoload = Name
+	if writefile then
+		EnsureFolder()
+		writefile(ZB7.Folder .. "/autoload.txt", Name or "")
+	end
+end
+
+ZB7.GetAutoload = function(): string?
+	if ZB7.Autoload then
+		return ZB7.Autoload
+	end
+	if isfile and isfile(ZB7.Folder .. "/autoload.txt") then
+		local Name = readfile(ZB7.Folder .. "/autoload.txt")
+		if Name ~= "" then
+			ZB7.Autoload = Name
+			return Name
+		end
+	end
+	return nil
+end
+
+ZB7.RegisterFlag = function(Flag: string, Entry: {})
+	if not Flag or Flag == "" then
+		return
+	end
+	ZB7.Flags[Flag] = Entry
+end
+
+ZB7.LoadingScreen = function(self: ZB7, propertyTable: {})
+	local Props = Overwrite({
+		Title = "zb7";
+		Subtitle = "Loading…";
+		Duration = 1.6;
+	}, propertyTable or {})
+
+	local Gui = Add("ScreenGui", {
+		Parent = RunService:IsStudio() and Client.PlayerGui or Services:GetService("CoreGui");
+		Name = "zb7Loading";
+		ZIndexBehavior = ZIB.Sibling;
+		IgnoreGuiInset = true;
+	})
+
+	local Card = Add("Frame", {
+		Parent = Gui;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UFS(0.5, 0.5);
+		Size = UFO(280, 120);
+		BackgroundColor3 = ZB7.Theme.Surface;
+		BorderSizePixel = 0;
+		ZIndex = 50;
+	})
+	Add("UIShadow", { Parent = Card; BlurRadius = UD(0, 24); Spread = UFO(6, 6); Transparency = 0.55; })
+	Add("UICorner", { Parent = Card; CornerRadius = UD(0, 8); })
+	Add("UIStroke", { Parent = Card; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.Border; })
+	Add("TextLabel", {
+		Parent = Card;
+		BackgroundTransparency = 1;
+		Position = UFO(0, 28);
+		Size = UD2(1, 0, 0, 22);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Text = Props.Title;
+		TextColor3 = ZB7.Theme.Text;
+		TextSize = 18;
+	})
+	Add("TextLabel", {
+		Parent = Card;
+		BackgroundTransparency = 1;
+		Position = UFO(0, 54);
+		Size = UD2(1, 0, 0, 18);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Text = Props.Subtitle;
+		TextColor3 = ZB7.Theme.Text;
+		TextTransparency = 0.45;
+		TextSize = 13;
+	})
+	local BarBG = Add("Frame", {
+		Parent = Card;
+		BackgroundColor3 = ZB7.Theme.SurfaceAlt;
+		BorderSizePixel = 0;
+		Position = UD2(0.5, 0, 1, -28);
+		AnchorPoint = V2(0.5, 0);
+		Size = UD2(0.7, 0, 0, 6);
+	})
+	Add("UICorner", { Parent = BarBG; CornerRadius = UD(1, 0); })
+	local Bar = Add("Frame", {
+		Parent = BarBG;
+		BackgroundColor3 = ZB7.Theme.Accent;
+		BorderSizePixel = 0;
+		Size = UD2(0, 0, 1, 0);
+	})
+	Add("UICorner", { Parent = Bar; CornerRadius = UD(1, 0); })
+	Add("UIGradient", {
+		Parent = Bar;
+		Color = CS{ CSK(0, ZB7.Theme.AccentDark), CSK(1, ZB7.Theme.Accent) };
+		Rotation = -90;
+	})
+
+	Tween(Bar, { Size = UD2(1, 0, 1, 0) }, Props.Duration, ES.Quad, ED.Out)
+
+	local Done = Instance.new("BindableEvent")
+	task.delay(Props.Duration + 0.15, function()
+		Tween(Card, { BackgroundTransparency = 1 }, 0.3)
+		for _, D in Card:GetDescendants() do
+			if D:IsA("TextLabel") then
+				Tween(D, { TextTransparency = 1 }, 0.25)
+			elseif D:IsA("Frame") and D ~= Card then
+				Tween(D, { BackgroundTransparency = 1 }, 0.25)
 			end
 		end
-		return true
-	end
-	function W:DeleteConfig(name)
-		if not fsReady() or type(delfile) ~= "function" then return false, "Executor cannot delete files" end
-		local path = cfgPath(name)
-		if not isfile(path) then return false, "Config not found" end
-		local ok, err = pcall(delfile, path)
-		if not ok then return false, tostring(err) end
-		if W:GetAutoload() == name then W:SetAutoload(nil) end
-		return true
-	end
-	function W:GetAutoload()
-		if not fsReady() then return nil end
-		local p = cfgFolder .. "/autoload.txt"
-		if isfile(p) then
-			local ok, s = pcall(readfile, p)
-			if ok and s ~= "" then return s end
+		task.wait(0.35)
+		Gui:Destroy()
+		Done:Fire()
+	end)
+
+	Done.Event:Wait()
+	Done:Destroy()
+	return Gui
+end
+
+ZB7.UIScale = 1
+
+ZB7.SetScale = function(Scale: number)
+	Scale = MC(Scale / (Scale > 2 and 100 or 1), 0.75, 1.25)
+	ZB7.UIScale = Scale
+	for _, Win in ZB7.Windows do
+		if Win.Canvas then
+			local Existing = Win.Canvas:FindFirstChildOfClass("UIScale")
+			if not Existing then
+				Existing = Add("UIScale", { Parent = Win.Canvas })
+			end
+
+			local Abs = Win.Canvas.AbsolutePosition
+			local Size = Win.Canvas.AbsoluteSize
+			local Center = Abs + Size * 0.5
+			Existing.Scale = Scale
+			task.defer(function()
+				if not Win.Canvas or not Win.Canvas.Parent then return end
+				local NewSize = Win.Canvas.AbsoluteSize
+				local NewPos = Center - NewSize * 0.5
+				Win.Canvas.Position = ClampToScreen(Win.Canvas, UFO(NewPos.X, NewPos.Y))
+			end)
 		end
 	end
-	function W:SetAutoload(name)
-		if not fsReady() then return end
-		ensureFolder(cfgFolder)
-		local p = cfgFolder .. "/autoload.txt"
-		if name then pcall(writefile, p, name)
-		elseif isfile(p) and type(delfile) == "function" then pcall(delfile, p) end
+end
+
+ZB7.Watermark = {
+	Enabled = true;
+	Text = "zb7";
+	Frame = nil :: Frame?;
+}
+
+ZB7.KeybindList = {
+	Enabled = true;
+	Frame = nil :: Frame?;
+	Rows = {} :: { [string]: Frame };
+}
+
+local function EnsureOverlayGui()
+	if ZB7._Overlay then
+		return ZB7._Overlay
+	end
+	ZB7._Overlay = Add("ScreenGui", {
+		Parent = RunService:IsStudio() and Client.PlayerGui or Services:GetService("CoreGui");
+		Name = "zb7Overlay";
+		ZIndexBehavior = ZIB.Sibling;
+		IgnoreGuiInset = true;
+	})
+	return ZB7._Overlay
+end
+
+ZB7.NotifyPosition = "Top Right"
+ZB7.Notifications = {}
+
+ZB7.SetWatermark = function(Text: string?, Enabled: boolean?)
+	if Enabled ~= nil then
+		ZB7.Watermark.Enabled = Enabled
+	end
+	if Text ~= nil then
+		ZB7.Watermark.Text = Text
 	end
 
-	-- mobile open button ---------------------------------------------------------------------------------------------------------
-	if options.mobile_button and (UIS.TouchEnabled or options.mobile_button == "always") then
-		local ob = new("TextButton", {Name = "Open", Text = "", AutoButtonColor = false, BackgroundColor3 = T.bar, BorderSizePixel = 0,
-			Position = UDim2.new(0, 16, 0.5, -22), Size = UDim2.fromOffset(44, 44), ZIndex = 20}, hud)
-		stroke(ob, T.stroke2)
-		local m = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 16), ZIndex = 21}, ob)
-		accentGrad(m, 45)
-		local moved = false
-		ob.InputBegan:Connect(function(input)
-			if not isPress(input) then return end
-			moved = false
-			local sp, si = ob.Position, input.Position
-			beginDrag(input, function(p)
-				local d = p - si
-				if d.Magnitude > 6 then moved = true end
-				if moved then
-					local s = vp()
-					ob.Position = UDim2.new(0, math.clamp(sp.X.Offset + d.X, 0, s.X - 44), 0,
-						math.clamp(sp.Y.Offset + d.Y + s.Y / 2, 0, s.Y - 44))
+	local Gui = EnsureOverlayGui()
+	if ZB7.Watermark.Frame then
+		ZB7.Watermark.Frame:Destroy()
+		ZB7.Watermark.Frame = nil
+	end
+
+	local Frame = Add("Frame", {
+		Parent = Gui;
+		Name = "Watermark";
+		AnchorPoint = V2(0.5, 0);
+		Position = UD2(0.5, 0, 0, 12);
+		AutomaticSize = AS.X;
+		Size = UFO(0, 32);
+		BackgroundColor3 = ZB7.Theme.Surface;
+		BorderSizePixel = 0;
+		ZIndex = 120;
+		Visible = ZB7.Watermark.Enabled == true;
+	})
+	Add("UICorner", { Parent = Frame; CornerRadius = UD(0, 7); })
+	Add("UIStroke", { Parent = Frame; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.Border; })
+	Add("UIShadow", { Parent = Frame; BlurRadius = UD(0, 16); Spread = UFO(4, 4); Transparency = 0.7; })
+	Add("UIPadding", { Parent = Frame; PaddingLeft = UD(0, 10); PaddingRight = UD(0, 12); })
+	Add("UIListLayout", {
+		Parent = Frame;
+		FillDirection = FD.Horizontal;
+		Padding = UD(0, 8);
+		VerticalAlignment = VFA.Center;
+		SortOrder = SO.LayoutOrder;
+	})
+
+	local Logo = Add("Frame", {
+		Parent = Frame;
+		BackgroundColor3 = ZB7.Theme.Accent;
+		BorderSizePixel = 0;
+		Size = UFO(16, 16);
+		LayoutOrder = 0;
+	})
+	Add("UICorner", { Parent = Logo; CornerRadius = UD(0, 4); })
+	Add("UIGradient", {
+		Parent = Logo;
+		Color = CS{ CSK(0, ZB7.Theme.AccentDark), CSK(1, ZB7.Theme.Accent) };
+		Rotation = -45;
+	})
+
+	local function Chip(Text: string, Order: number, Dim: boolean?): TextLabel
+		return Add("TextLabel", {
+			Parent = Frame;
+			BackgroundTransparency = 1;
+			AutomaticSize = AS.X;
+			Size = UFO(0, 32);
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Text = Text;
+			TextColor3 = Dim and RGB(150, 154, 170) or RGB(235, 236, 240);
+			TextSize = 12;
+			LayoutOrder = Order;
+		})
+	end
+
+	local function Sep(Order: number)
+		return Chip("-", Order, true)
+	end
+
+	local CleanText = tostring(ZB7.Watermark.Text or "zb7")
+
+	local Built = {}
+	for i = 1, #CleanText do
+		local c = CleanText:sub(i, i)
+		local b = string.byte(c)
+		if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or c == " " or c == "-" or c == "_" then
+			table.insert(Built, c)
+		else
+			table.insert(Built, " ")
+		end
+	end
+	CleanText = table.concat(Built)
+	CleanText = CleanText:gsub("%s+", " ")
+	CleanText = CleanText:gsub("^%s+", ""):gsub("%s+$", "")
+	if CleanText == "" then
+		CleanText = "zb7"
+	end
+
+	if CleanText:match("^%d+$") then
+		CleanText = "zb7"
+	end
+
+	local Title = Chip(CleanText, 1, false)
+	local Order = 2
+	if ZB7.Auth and ZB7.Auth.Validated and ZB7.Auth.WatermarkExpiry and ZB7.Auth.ExpiresAt and ZB7.FormatExpiry then
+		Sep(Order)
+		Order = Order + 1
+		Chip(ZB7.FormatExpiry(ZB7.Auth.ExpiresAt), Order, true)
+		Order = Order + 1
+	end
+	Sep(Order)
+	Order = Order + 1
+	local FpsL = Chip("0 fps", Order, true)
+	Order = Order + 1
+	Sep(Order)
+	Order = Order + 1
+	local PingL = Chip("0 ms", Order, true)
+	Order = Order + 1
+	Sep(Order)
+	Order = Order + 1
+	local TimeL = Chip(os.date("%H:%M:%S"), Order, true)
+
+	ZB7.Watermark.Frame = Frame
+	ZB7.Watermark.Label = Title
+	ZB7.Watermark.Stats = FpsL
+	ZB7.Watermark.Accent = Logo
+
+	if ZB7.Watermark._StatsConn then
+		ZB7.Watermark._StatsConn:Disconnect()
+	end
+	local Frames, Last = 0, os.clock()
+	ZB7.Watermark._StatsConn = RunService.RenderStepped:Connect(function()
+		if not ZB7.Watermark.Enabled or not Frame.Parent then
+			return
+		end
+		Frames = Frames + 1
+		local Now = os.clock()
+		if Now - Last >= 1 then
+			FpsL.Text = string.format("%d fps", Frames)
+			local Ping = 0
+			pcall(function()
+				Ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
+			end)
+			PingL.Text = string.format("%d ms", Ping)
+			TimeL.Text = os.date("%H:%M:%S")
+			Frames = 0
+			Last = Now
+		end
+	end)
+end
+
+ZB7.SetKeybindList = function(Enabled: boolean?)
+	if Enabled ~= nil then
+		ZB7.KeybindList.Enabled = Enabled
+	end
+
+	local Gui = EnsureOverlayGui()
+	if ZB7.KeybindList.Frame then
+		ZB7.KeybindList.Frame:Destroy()
+		ZB7.KeybindList.Frame = nil
+		ZB7.KeybindList.Rows = {}
+	end
+
+	local T = ZB7.Theme
+	local Panel = Add("Frame", {
+		Parent = Gui;
+		Name = "KeybindList";
+		Position = UFO(18, math.floor((workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 800) * 0.35));
+		Size = UFO(280, 0);
+		AutomaticSize = AS.Y;
+		BackgroundColor3 = T.Surface;
+		BorderSizePixel = 0;
+		Visible = ZB7.KeybindList.Enabled == true;
+		ZIndex = 120;
+		Active = true;
+	})
+	Add("UICorner", { Parent = Panel; CornerRadius = UD(0, 10); })
+	Add("UIStroke", { Parent = Panel; ApplyStrokeMode = ASM.Border; Color = RGB(30, 30, 36); })
+	Add("UIPadding", {
+		Parent = Panel;
+		PaddingTop = UD(0, 12);
+		PaddingBottom = UD(0, 10);
+		PaddingLeft = UD(0, 12);
+		PaddingRight = UD(0, 12);
+	})
+	Add("UIListLayout", {
+		Parent = Panel;
+		SortOrder = SO.LayoutOrder;
+		Padding = UD(0, 10);
+	})
+
+	local Header = Add("TextButton", {
+		Parent = Panel;
+		Name = "Header";
+		Size = UD2(1, 0, 0, 22);
+		BackgroundTransparency = 1;
+		Text = "";
+		AutoButtonColor = false;
+		LayoutOrder = 0;
+		ZIndex = 121;
+	})
+	local HeaderIcon = Add("Frame", {
+		Parent = Header;
+		BackgroundColor3 = T.Accent;
+		Size = UFO(8, 8);
+		Position = UFO(0, 7);
+		BorderSizePixel = 0;
+	})
+	Add("UICorner", { Parent = HeaderIcon; CornerRadius = UD(1, 0); })
+	Add("UIGradient", {
+		Parent = HeaderIcon;
+		Color = CS{ CSK(0, T.AccentDark), CSK(1, T.Accent) };
+		Rotation = -90;
+	})
+	Add("TextLabel", {
+		Parent = Header;
+		BackgroundTransparency = 1;
+		Position = UFO(16, 0);
+		Size = UD2(1, -16, 1, 0);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Text = "Keybind list";
+		TextColor3 = T.Text;
+		TextSize = 14;
+		TextXAlignment = TXA.Left;
+	})
+
+	local Body = Add("Frame", {
+		Parent = Panel;
+		Name = "Body";
+		BackgroundTransparency = 1;
+		Size = UD2(1, 0, 0, 0);
+		AutomaticSize = AS.Y;
+		LayoutOrder = 1;
+		ClipsDescendants = true;
+	})
+	Add("UIListLayout", { Parent = Body; SortOrder = SO.LayoutOrder; Padding = UD(0, 8); })
+
+	local Cols = Add("Frame", {
+		Parent = Body;
+		Name = "Cols";
+		BackgroundTransparency = 1;
+		Size = UD2(1, 0, 0, 16);
+		LayoutOrder = 1;
+	})
+	local function Col(Text: string, Pos: UDim2, Size: UDim2, Align: Enum.TextXAlignment)
+		Add("TextLabel", {
+			Parent = Cols;
+			BackgroundTransparency = 1;
+			Position = Pos;
+			Size = Size;
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Text = Text;
+			TextColor3 = RGB(160, 160, 165);
+			TextSize = 12;
+			TextXAlignment = Align;
+		})
+	end
+	Col("Function", UFO(6, 0), UFO(118, 16), TXA.Left)
+	Col("Hotkey", UFO(128, 0), UFO(72, 16), TXA.Center)
+	Col("Status", UFO(200, 0), UFO(56, 16), TXA.Right)
+
+	Add("Frame", {
+		Parent = Body;
+		Name = "Divider";
+		Size = UD2(1, 0, 0, 1);
+		BackgroundColor3 = RGB(21, 21, 23);
+		BorderSizePixel = 0;
+		LayoutOrder = 2;
+	})
+
+	local Rows = Add("Frame", {
+		Parent = Body;
+		Name = "Rows";
+		BackgroundTransparency = 1;
+		Size = UD2(1, 0, 0, 0);
+		AutomaticSize = AS.Y;
+		LayoutOrder = 3;
+	})
+	Add("UIListLayout", { Parent = Rows; SortOrder = SO.LayoutOrder; Padding = UD(0, 2); })
+
+	BindDrag(Panel, Header, true)
+	Panel:GetPropertyChangedSignal("Position"):Connect(function()
+		local P = Panel.Position
+		ZB7.KeybindList.SavedPos = { X = P.X.Offset; Y = P.Y.Offset }
+	end)
+	task.defer(function()
+		if not (Panel and Panel.Parent) then return end
+		if ZB7.KeybindList.SavedPos then
+			Panel.Position = ClampToScreen(Panel, UFO(ZB7.KeybindList.SavedPos.X, ZB7.KeybindList.SavedPos.Y))
+		else
+			Panel.Position = ClampToScreen(Panel, Panel.Position)
+		end
+	end)
+
+	ZB7.KeybindList.Frame = Panel
+	ZB7.KeybindList.Body = Body
+	ZB7.KeybindList.RowsFolder = Rows
+	ZB7.KeybindList.Rows = {}
+	ZB7.KeybindList.Accent = HeaderIcon
+
+	for _, Entry in pairs(ZB7.KeybindRegistry or {}) do
+		ZB7.UpdateKeybindList(Entry.Name, Entry.KeyText, Entry.Active, Entry.Mode)
+	end
+end
+
+ZB7.UpdateKeybindList = function(Name: string, KeyText: string, Active: boolean?, Mode: string?)
+	if not ZB7.KeybindList.Enabled then
+		return
+	end
+	if not ZB7.KeybindList.Frame or not ZB7.KeybindList.RowsFolder then
+		ZB7.SetKeybindList(true)
+	end
+
+	Mode = Mode or "Toggle"
+	KeyText = KeyText or "—"
+	local Rows = ZB7.KeybindList.Rows
+	local Folder = ZB7.KeybindList.RowsFolder
+	local T = ZB7.Theme
+	local Row = Rows[Name]
+
+	if not Row then
+		local Frame = Add("TextButton", {
+			Parent = Folder;
+			Text = "";
+			AutoButtonColor = false;
+			BackgroundColor3 = RGB(25, 25, 29);
+			BackgroundTransparency = 1;
+			Size = UD2(1, 0, 0, 26);
+			BorderSizePixel = 0;
+			ZIndex = 122;
+		})
+		Add("UICorner", { Parent = Frame; CornerRadius = UD(0, 6); })
+
+		local NameLbl = Add("TextLabel", {
+			Parent = Frame;
+			Name = "Name";
+			BackgroundTransparency = 1;
+			Position = UFO(6, 0);
+			Size = UFO(118, 26);
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Text = Name;
+			TextColor3 = T.Text;
+			TextSize = 12;
+			TextXAlignment = TXA.Left;
+			TextTruncate = ETT.AtEnd;
+		})
+		local KeyLbl = Add("TextLabel", {
+			Parent = Frame;
+			Name = "Key";
+			BackgroundTransparency = 1;
+			Position = UFO(128, 0);
+			Size = UFO(72, 26);
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Text = KeyText;
+			TextColor3 = T.Text;
+			TextSize = 12;
+			TextXAlignment = TXA.Center;
+			TextTruncate = ETT.AtEnd;
+		})
+		local StatusLbl = Add("TextLabel", {
+			Parent = Frame;
+			Name = "Status";
+			BackgroundTransparency = 1;
+			Position = UFO(200, 0);
+			Size = UFO(56, 26);
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Text = Mode;
+			TextColor3 = RGB(160, 160, 165);
+			TextSize = 12;
+			TextXAlignment = TXA.Right;
+		})
+
+		Frame.MouseEnter:Connect(function()
+			if Frame:GetAttribute("Active") then return end
+			Tween(Frame, { BackgroundTransparency = 0.55 }, 0.12)
+		end)
+		Frame.MouseLeave:Connect(function()
+			if Frame:GetAttribute("Active") then
+				Tween(Frame, { BackgroundTransparency = 0 }, 0.12)
+			else
+				Tween(Frame, { BackgroundTransparency = 1 }, 0.12)
+			end
+		end)
+
+		Row = { Frame = Frame; Name = NameLbl; Key = KeyLbl; Status = StatusLbl }
+		Rows[Name] = Row
+	end
+
+	Row.Key.Text = KeyText
+	Row.Status.Text = Mode
+	Row.Frame:SetAttribute("Active", Active == true)
+
+	if Active then
+		Tween(Row.Frame, { BackgroundTransparency = 0 }, 0.12)
+		Row.Name.TextColor3 = T.Text
+		Row.Key.TextColor3 = T.Accent
+		Row.Status.TextColor3 = T.Accent
+	else
+		Tween(Row.Frame, { BackgroundTransparency = 1 }, 0.12)
+		Row.Name.TextColor3 = T.Text
+		Row.Key.TextColor3 = T.Text
+		Row.Status.TextColor3 = RGB(160, 160, 165)
+	end
+end
+
+ZB7._NotifyOrder = 0
+ZB7._Toasts = {}
+ZB7.MaxNotifications = 4
+ZB7.NotifyToggles = true
+
+ZB7.Notify = function(propertyTable: {})
+	local Props = Overwrite({
+		Title = "Notification";
+		Text = "";
+		Content = nil;
+		Duration = 4;
+		Type = "Info";
+		Icon = nil;
+	}, propertyTable or {})
+
+	local Content = Props.Content or Props.Text or Props.Message or ""
+	local Duration = Props.Duration or 4
+	local T = ZB7.Theme
+
+	local TypeColor = T.Text
+	if Props.Type == "Success" then
+		TypeColor = RGB(150, 220, 170)
+	elseif Props.Type == "Warning" or Props.Type == "Warn" then
+		TypeColor = RGB(240, 176, 108)
+	elseif Props.Type == "Error" then
+		TypeColor = RGB(240, 120, 120)
+	end
+
+	local Gui = EnsureOverlayGui()
+	if not ZB7._NotifyHost then
+		ZB7._NotifyHost = Add("Frame", {
+			Parent = Gui;
+			Name = "Notifications";
+			BackgroundTransparency = 1;
+			Size = UFO(220, 0);
+			AutomaticSize = AS.Y;
+			ZIndex = 200;
+		})
+		Add("UIListLayout", {
+			Parent = ZB7._NotifyHost;
+			Padding = UD(0, 10);
+			SortOrder = SO.LayoutOrder;
+			HorizontalAlignment = HFA.Right;
+		})
+	end
+
+	local Pos = ZB7.NotifyPosition or "Top Right"
+	local Layout = ZB7._NotifyHost:FindFirstChildOfClass("UIListLayout")
+	if Pos == "Top Left" then
+		ZB7._NotifyHost.AnchorPoint = V2(0, 0)
+		ZB7._NotifyHost.Position = UFO(16, 16)
+		Layout.HorizontalAlignment = HFA.Left
+	elseif Pos == "Bottom Left" then
+		ZB7._NotifyHost.AnchorPoint = V2(0, 1)
+		ZB7._NotifyHost.Position = UD2(0, 16, 1, -16)
+		Layout.HorizontalAlignment = HFA.Left
+	elseif Pos == "Bottom Right" then
+		ZB7._NotifyHost.AnchorPoint = V2(1, 1)
+		ZB7._NotifyHost.Position = UD2(1, -16, 1, -16)
+		Layout.HorizontalAlignment = HFA.Right
+	else
+		ZB7._NotifyHost.AnchorPoint = V2(1, 0)
+		ZB7._NotifyHost.Position = UD2(1, -16, 0, 16)
+		Layout.HorizontalAlignment = HFA.Right
+	end
+
+	ZB7._NotifyOrder = (ZB7._NotifyOrder or 0) + 1
+
+	local HasBody = Content ~= ""
+	local CardH = HasBody and 52 or 36
+	local SlideDir = (string.find(Pos, "Left") and -1) or 1
+
+	local Slot = Add("Frame", {
+		Parent = ZB7._NotifyHost;
+		Size = UD2(1, 0, 0, CardH + 4);
+		BackgroundTransparency = 1;
+		LayoutOrder = ZB7._NotifyOrder;
+		ClipsDescendants = false;
+	})
+
+	local Shell = Add("Frame", {
+		Parent = Slot;
+		Position = UFO(280 * SlideDir, 0);
+		Size = UD2(1, 0, 0, CardH);
+		BackgroundTransparency = 1;
+	})
+
+	local Shadow = Add("ImageLabel", {
+		Parent = Shell;
+		Position = UFO(-12, -12);
+		Size = UD2(1, 24, 1, 24);
+		BackgroundTransparency = 1;
+		Image = "rbxassetid://6014261993";
+		ImageColor3 = RGB(0, 0, 0);
+		ImageTransparency = 1;
+		ScaleType = SCL.Slice;
+		SliceCenter = Rect.new(49, 49, 450, 450);
+		ZIndex = 0;
+	})
+
+	local Card = Add("CanvasGroup", {
+		Parent = Shell;
+		Size = UFS(1, 1);
+		BackgroundColor3 = T.Background or RGB(14, 14, 16);
+		BorderSizePixel = 0;
+		GroupTransparency = 1;
+		ZIndex = 1;
+	})
+	Add("UICorner", { Parent = Card; CornerRadius = UD(0, 8); })
+	local CardStroke = Add("UIStroke", {
+		Parent = Card;
+		ApplyStrokeMode = ASM.Border;
+		Color = T.Border or RGB(30, 30, 36);
+		Thickness = 1;
+	})
+
+	Add("Frame", {
+		Parent = Card;
+		Size = UD2(1, 0, 0, 1);
+		BackgroundColor3 = RGB(255, 255, 255);
+		BackgroundTransparency = 0.93;
+		BorderSizePixel = 0;
+		ZIndex = 2;
+	})
+
+	local Body = Add("Frame", {
+		Parent = Card;
+		Size = UD2(1, 0, 1, -6);
+		BackgroundTransparency = 1;
+		ZIndex = 3;
+	})
+	Add("UIPadding", {
+		Parent = Body;
+		PaddingLeft = UD(0, 10);
+		PaddingRight = UD(0, 6);
+		PaddingTop = UD(0, 6);
+		PaddingBottom = UD(0, 4);
+	})
+
+	Add("TextLabel", {
+		Parent = Body;
+		BackgroundTransparency = 1;
+		Size = UD2(1, -16, 0, 14);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Text = Props.Title or "Notification";
+		TextColor3 = TypeColor;
+		TextSize = 12;
+		TextXAlignment = TXA.Left;
+		TextTruncate = ETT.AtEnd;
+		ZIndex = 4;
+	})
+
+	local Close = Add("TextButton", {
+		Parent = Body;
+		AnchorPoint = V2(1, 0);
+		Position = UD2(1, 0, 0, -2);
+		Size = UFO(16, 16);
+		BackgroundTransparency = 1;
+		Text = "x";
+		TextColor3 = RGB(140, 144, 155);
+		TextSize = 12;
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		AutoButtonColor = false;
+		ZIndex = 5;
+	})
+	Close.MouseEnter:Connect(function()
+		Tween(Close, { TextColor3 = T.Text }, 0.12)
+	end)
+	Close.MouseLeave:Connect(function()
+		Tween(Close, { TextColor3 = RGB(140, 144, 155) }, 0.15)
+	end)
+
+	if HasBody then
+		Add("TextLabel", {
+			Parent = Body;
+			BackgroundTransparency = 1;
+			Position = UFO(0, 15);
+			Size = UD2(1, -4, 0, 14);
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			Text = Content;
+			TextColor3 = RGB(155, 158, 168);
+			TextSize = 11;
+			TextXAlignment = TXA.Left;
+			TextTruncate = ETT.AtEnd;
+			ZIndex = 4;
+		})
+	end
+
+	local BarBG = Add("Frame", {
+		Parent = Card;
+		AnchorPoint = V2(0, 1);
+		Position = UD2(0, 10, 1, -4);
+		Size = UD2(1, -20, 0, 2);
+		BackgroundColor3 = T.SurfaceAlt or RGB(28, 28, 30);
+		BorderSizePixel = 0;
+		ZIndex = 5;
+	})
+	Add("UICorner", { Parent = BarBG; CornerRadius = UD(1, 0); })
+	local Bar = Add("Frame", {
+		Parent = BarBG;
+		Size = UFS(1, 1);
+		BackgroundColor3 = T.Accent;
+		BorderSizePixel = 0;
+	})
+	Add("UICorner", { Parent = Bar; CornerRadius = UD(1, 0); })
+
+	Tween(Shell, { Position = UFO(0, 0) }, 0.35, ES.Quint)
+	Tween(Card, { GroupTransparency = 0 }, 0.22)
+	Tween(Shadow, { ImageTransparency = 0.7 }, 0.3)
+	Tween(Bar, { Size = UD2(0, 0, 1, 0) }, Duration, ES.Linear)
+
+	local Closed = false
+	local function Dismiss()
+		if Closed then return end
+		Closed = true
+		for i, Fn in ZB7._Toasts do
+			if Fn == Dismiss then
+				table.remove(ZB7._Toasts, i)
+				break
+			end
+		end
+		Slot.ClipsDescendants = true
+		Tween(Shell, { Position = UFO(280 * SlideDir, 0) }, 0.25, ES.Quint)
+		Tween(Card, { GroupTransparency = 1 }, 0.18)
+		Tween(CardStroke, { Transparency = 1 }, 0.12)
+		Tween(Shadow, { ImageTransparency = 1 }, 0.18)
+		task.delay(0.2, function()
+			Tween(Slot, { Size = UD2(1, 0, 0, 0) }, 0.18, ES.Quint)
+			task.delay(0.2, function()
+				Slot:Destroy()
+			end)
+		end)
+	end
+
+	task.delay(Duration, Dismiss)
+	Close.Activated:Connect(Dismiss)
+	TIS(ZB7._Toasts, Dismiss)
+
+	while #ZB7._Toasts > (ZB7.MaxNotifications or 4) do
+		local Oldest = table.remove(ZB7._Toasts, 1)
+		if Oldest then Oldest() end
+	end
+
+	return { Dismiss = Dismiss }
+end
+
+ZB7.Unload = function()
+	ZB7.ToggleMenu(false)
+	if ZB7.Watermark.Frame then ZB7.Watermark.Frame.Visible = false end
+	if ZB7.KeybindList.Frame then ZB7.KeybindList.Frame.Visible = false end
+	if ZB7._NotifyHost then ZB7._NotifyHost.Visible = false end
+	for _, Win in ZB7.Windows do
+		if Win.Canvas then
+			Win.Canvas:Destroy()
+		end
+	end
+	table.clear(ZB7.Windows)
+	if ZB7._Instance then
+		ZB7._Instance:Destroy()
+	end
+	ZB7.Notify({ Title = "zb7"; Text = "Unloaded"; Duration = 2 })
+end
+
+ZB7.ToggleMenu = function(State: boolean?)
+	if ZB7.Auth and ZB7.Auth.Enabled and not ZB7.Auth.Validated then
+		State = true
+	end
+	if State == nil then
+		State = not ZB7.MenuOpen
+	end
+	ZB7.MenuOpen = State
+	for _, Win in ZB7.Windows do
+		if Win.Canvas then
+			Win.Canvas.Visible = State
+		end
+	end
+	if ZB7.OpenPopup and ZB7.OpenPopup.Close then
+		ZB7.OpenPopup.Close()
+	end
+end
+
+UserInputService.InputBegan:Connect(function(Input, GameProcessed)
+	if GameProcessed then
+		return
+	end
+	if ZB7.MenuKey and Input.KeyCode == ZB7.MenuKey then
+		ZB7.ToggleMenu()
+	end
+end)
+
+ZB7.BuildConfigPage = function(self: ZB7, Window: any)
+	local Page = Window:Page({ Icon = "save" })
+	local Manager = Page:SubPage({ Name = "Configs" })
+	local ThemePage = Page:SubPage({ Name = "Theme" })
+	local MenuPage = Page:SubPage({ Name = "Menu" })
+
+	local ListSection = Manager:Section({ Name = "Configs"; Side = "Left"; Icon = "folder" })
+	local ActionsSection = Manager:Section({ Name = "Actions"; Side = "Right"; Icon = "settings" })
+	local ThemeSection = ThemePage:Section({ Name = "Colors"; Side = "Left"; Icon = "palette" })
+	local ThemePrev = ThemePage:Section({ Name = "Preview"; Side = "Right"; Icon = "eye" })
+	local MenuSection = MenuPage:Section({ Name = "Menu"; Side = "Left"; Icon = "settings" })
+	local NotifySection = MenuPage:Section({ Name = "Notifications"; Side = "Right"; Icon = "bell" })
+
+	local Selected = { Name = nil :: string? }
+	local ListRows = {} :: { [string]: TextButton }
+
+	local ListHost = Add("Frame", {
+		Parent = ListSection.Content;
+		Name = "ConfigList";
+		BackgroundColor3 = ZB7.Theme.Background;
+		BorderSizePixel = 0;
+		Size = UD2(1, 0, 0, 160);
+	})
+	Add("UICorner", { Parent = ListHost; CornerRadius = UD(0, 6); })
+	Add("UIStroke", { Parent = ListHost; ApplyStrokeMode = ASM.Border; Color = ZB7.Theme.Border; })
+	local ListScroll = Add("ScrollingFrame", {
+		Parent = ListHost;
+		BackgroundTransparency = 1;
+		BorderSizePixel = 0;
+		Size = UFS(1, 1);
+		CanvasSize = UD2(0, 0, 0, 0);
+		AutomaticCanvasSize = AS.Y;
+		ScrollBarThickness = 2;
+		ScrollBarImageColor3 = ZB7.Theme.Accent;
+	})
+	Add("UIListLayout", { Parent = ListScroll; Padding = UD(0, 2); SortOrder = SO.LayoutOrder; })
+	Add("UIPadding", { Parent = ListScroll; PaddingTop = UD(0, 4); PaddingBottom = UD(0, 4); PaddingLeft = UD(0, 4); PaddingRight = UD(0, 4); })
+
+	local function PaintRows()
+		for Name, Row in ListRows do
+			local On = Selected.Name == Name
+			Row.TextColor3 = On and ZB7.Theme.Accent or RGB(200, 204, 220)
+			Row.BackgroundTransparency = On and 0.85 or 1
+			Row.BackgroundColor3 = ZB7.Theme.Accent
+		end
+	end
+
+	local function SelectConfig(Name: string)
+		Selected.Name = Name
+		if ConfigInput then
+			ConfigInput.Set(Name)
+		end
+		PaintRows()
+	end
+
+	local function RebuildList()
+		for _, Row in ListRows do
+			Row:Destroy()
+		end
+		table.clear(ListRows)
+		local Names = ZB7.ListConfigs()
+		if #Names == 0 then
+			local Empty = Add("TextLabel", {
+				Parent = ListScroll;
+				BackgroundTransparency = 1;
+				Size = UD2(1, 0, 0, 28);
+				FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+				Text = "No configs yet";
+				TextColor3 = RGB(120, 124, 140);
+				TextSize = 12;
+			})
+			ListRows["__empty"] = Empty :: any
+		else
+			for i, Name in Names do
+				local Row = Add("TextButton", {
+					Parent = ListScroll;
+					AutoButtonColor = false;
+					BackgroundColor3 = ZB7.Theme.Accent;
+					BackgroundTransparency = 1;
+					BorderSizePixel = 0;
+					Size = UD2(1, 0, 0, 26);
+					FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+					Text = "  " .. Name;
+					TextColor3 = RGB(200, 204, 220);
+					TextSize = 13;
+					TextXAlignment = TXA.Left;
+					LayoutOrder = i;
+				})
+				Add("UICorner", { Parent = Row; CornerRadius = UD(0, 4); })
+				Row.Activated:Connect(function()
+					SelectConfig(Name)
+				end)
+				ListRows[Name] = Row
+			end
+		end
+		if Selected.Name and ListRows[Selected.Name] then
+			PaintRows()
+		elseif #Names > 0 then
+			SelectConfig(Names[1])
+		end
+	end
+
+	local ConfigInput = ActionsSection:Input({
+		Name = "New name (for Save)";
+		Value = "default";
+		Placeholder = "name";
+		Flag = "ConfigName";
+
+	})
+
+	local function SelectedName(): string?
+		return Selected.Name
+	end
+
+	ActionsSection:Button({
+		Name = "Save";
+		Width = 0.5;
+		Callback = function()
+			local Name = Selected.Name
+			if not Name or Name == "" then
+				local Typed = ConfigInput and ConfigInput.Value
+				if type(Typed) == "string" and Typed ~= "" then
+					Name = Typed
+				else
+					ZB7.Notify({ Title = "Config"; Content = "Select a config or type a name"; Type = "Warning" })
+					return
+				end
+			end
+			if ZB7.SaveConfig(Name) then
+				SelectConfig(Name)
+				RebuildList()
+				ZB7.Notify({ Title = "Config"; Content = "Saved " .. Name; Type = "Success" })
+			else
+				ZB7.Notify({ Title = "Config"; Content = "Save failed — executor FS?"; Type = "Error" })
+			end
+		end;
+	})
+	ActionsSection:Button({
+		Name = "Load";
+		Width = 0.5;
+		Callback = function()
+			local Name = SelectedName()
+			if not Name then
+				ZB7.Notify({ Title = "Config"; Content = "Select a config in the list first"; Type = "Warning" })
+				return
+			end
+			if ZB7.LoadConfig(Name) then
+				ZB7.ApplyTheme()
+				if ZB7.SyncThemePickers then
+					ZB7.SyncThemePickers()
+				end
+				SelectConfig(Name)
+				ZB7.Notify({ Title = "Config"; Content = "Loaded " .. Name; Type = "Success" })
+			else
+				ZB7.Notify({ Title = "Config"; Content = "Failed to load " .. Name; Type = "Error" })
+			end
+		end;
+	})
+	ActionsSection:Button({
+		Name = "Delete";
+		Width = 0.5;
+		Callback = function()
+			local Name = SelectedName()
+			if not Name then
+				ZB7.Notify({ Title = "Config"; Content = "Select a config in the list first"; Type = "Warning" })
+				return
+			end
+			ZB7.DeleteConfig(Name)
+			Selected.Name = nil
+			RebuildList()
+			ZB7.Notify({ Title = "Config"; Content = "Deleted " .. Name; Type = "Info" })
+		end;
+	})
+	ActionsSection:Button({
+		Name = "Refresh";
+		Width = 0.5;
+		Callback = function()
+			RebuildList()
+			ZB7.Notify({ Title = "Config"; Content = "List refreshed"; Type = "Info"; Duration = 1.5 })
+		end;
+	})
+	ActionsSection:Button({
+		Name = "Set autoload";
+		Callback = function()
+			local Name = SelectedName()
+			if not Name then
+				ZB7.Notify({ Title = "Config"; Content = "Select a config in the list first"; Type = "Warning" })
+				return
+			end
+			ZB7.SetAutoload(Name)
+			ZB7.Notify({ Title = "Config"; Content = "Autoload set to " .. Name; Type = "Success" })
+		end;
+	})
+
+	RebuildList()
+
+	local ThemePickers = {}
+
+	local function ThemePicker(LabelText: string, Key: string)
+		local Row = ThemeSection:Label({ Text = LabelText })
+		local Picker = Row:Colorpicker({
+			Color = ZB7.Theme[Key];
+			Flag = "Theme" .. Key;
+			Callback = function(Color)
+				ZB7.Theme[Key] = Color
+				if Key == "Accent" then
+					local H, S, V = Color:ToHSV()
+					ZB7.Theme.AccentDark = HSV(H, S, math.max(V * 0.55, 0.15))
+				end
+				ZB7.ApplyTheme()
+			end;
+		})
+		ThemePickers[Key] = Picker
+	end
+
+	ThemePicker("Accent", "Accent")
+	ThemePicker("Background", "Background")
+	ThemePicker("Surface", "Surface")
+	ThemePicker("Surface alt", "SurfaceAlt")
+	ThemePicker("Border", "Border")
+	ThemePicker("Section border", "SectionBorder")
+	ThemePicker("Text", "Text")
+
+	ZB7.SyncThemePickers = function()
+		for Key, Picker in pairs(ThemePickers) do
+			local Color = ZB7.Theme[Key]
+			if Color and Picker and Picker.Set then
+				Picker.Set(Color, 0)
+			end
+		end
+	end
+
+	ThemePrev:Paragraph({
+		Title = "Live theme";
+		Body = "Changes apply immediately to the menu, watermark, and keybind list.";
+	})
+	ThemePrev:Button({
+		Name = "Reset theme";
+		Callback = function()
+			for Key, Color in pairs(ZB7.DefaultTheme) do
+				ZB7.Theme[Key] = Color
+			end
+			ZB7.ApplyTheme()
+			if ZB7.SyncThemePickers then
+				ZB7.SyncThemePickers()
+			end
+			ZB7.Notify({ Title = "Theme"; Content = "Reset to default"; Type = "Info" })
+		end;
+	})
+
+	local MenuKeyLabel = MenuSection:Label({ Text = "Menu key" })
+	MenuKeyLabel:Keybind({
+		Title = "Menu";
+		Key = ZB7.MenuKey;
+		Type = "Toggle";
+		Flag = "MenuKeybind";
+		Callback = function() end;
+	})
+	task.defer(function()
+		local Flag = ZB7.Flags["MenuKeybind"]
+		if Flag then
+			local OldSet = Flag.Set
+			Flag.Set = function(Key)
+				if OldSet then OldSet(Key) end
+				if Key then ZB7.MenuKey = Key end
+			end
+		end
+	end)
+
+	MenuSection:Slider({
+		Name = "UI scale";
+		Suffix = "%";
+		Value = math.floor(ZB7.UIScale * 100);
+		Min = 75;
+		Max = 125;
+		Increment = 5;
+		Flag = "UIScale";
+		Callback = function(Value)
+			ZB7.SetScale(Value / 100)
+		end;
+	})
+	local WM = MenuSection:Label({ Text = "Watermark" })
+	WM:Toggle({
+		State = ZB7.Watermark.Enabled;
+		Flag = "WatermarkEnabled";
+		Callback = function(State)
+			ZB7.SetWatermark(nil, State)
+		end;
+	})
+	local KBL = MenuSection:Label({ Text = "Keybind list" })
+	KBL:Toggle({
+		State = ZB7.KeybindList.Enabled;
+		Flag = "KeybindListEnabled";
+		Callback = function(State)
+			ZB7.SetKeybindList(State)
+		end;
+	})
+	MenuSection:Button({
+		Name = "Hide menu";
+		Width = 0.5;
+		Callback = function()
+			ZB7.ToggleMenu(false)
+			ZB7.Notify({ Title = "zb7"; Text = "Menu hidden - press menu key"; Duration = 2 })
+		end;
+	})
+	MenuSection:Button({
+		Name = "Unload";
+		Width = 0.5;
+		Callback = function()
+			ZB7.Unload()
+		end;
+	})
+	if ZB7.Auth and ZB7.Auth.Enabled then
+		MenuSection:Button({
+			Name = "Sign out";
+			Callback = function()
+				ZB7.SignOut()
+			end;
+		})
+	end
+
+	NotifySection:Dropdown({
+		Name = "Position";
+		Options = { "Top Left", "Top Right", "Bottom Left", "Bottom Right" };
+		Value = ZB7.NotifyPosition;
+		Flag = "NotifyPosition";
+		Callback = function(Value)
+			ZB7.NotifyPosition = Value
+		end;
+	})
+	local NT = NotifySection:Label({ Text = "Notify on toggles" })
+	NT:Toggle({
+		State = ZB7.NotifyToggles ~= false;
+		Flag = "NotifyToggles";
+		Callback = function(State)
+			ZB7.NotifyToggles = State
+		end;
+	})
+	NotifySection:Button({
+		Name = "Test notification";
+		Callback = function()
+			ZB7.Notify({ Title = "zb7"; Text = "This is a test notification"; Type = "Success" })
+		end;
+	})
+
+	local Autoload = ZB7.GetAutoload()
+	if Autoload then
+		ZB7.LoadConfig(Autoload)
+		ZB7.ApplyTheme()
+		if ZB7.SyncThemePickers then
+			ZB7.SyncThemePickers()
+		end
+		SelectConfig(Autoload)
+	end
+
+	return Page
+end
+
+
+ZB7.FormatExpiry = function(ExpiresAt)
+	if not ExpiresAt or type(ExpiresAt) ~= "number" then
+		return "Lifetime"
+	end
+	local Left = math.floor(ExpiresAt - os.time())
+	if Left <= 0 then
+		return "Expired"
+	end
+	local Days = math.floor(Left / 86400)
+	local Hours = math.floor((Left % 86400) / 3600)
+	local Mins = math.floor((Left % 3600) / 60)
+	local Parts = {}
+	if Days > 0 then
+		table.insert(Parts, string.format("%dd", Days))
+	end
+	if Hours > 0 then
+		table.insert(Parts, string.format("%dh", Hours))
+	end
+	if Mins > 0 and Days == 0 then
+		table.insert(Parts, string.format("%dm", Mins))
+	end
+	if #Parts == 0 then
+		return "1m"
+	end
+	return table.concat(Parts, " ")
+end
+
+ZB7.GetKeyExpiryText = function()
+	if not ZB7.Auth or not ZB7.Auth.Validated then
+		return ""
+	end
+	return ZB7.FormatExpiry(ZB7.Auth.ExpiresAt)
+end
+
+ZB7.KeySystem = function(self, propertyTable)
+	local Opts = Overwrite({
+		Title = "Login";
+		Note = "";
+		Placeholder = "License key";
+		ButtonText = "Sign in";
+		Remember = true;
+		RememberFile = "auth_key.txt";
+		ShowExpiry = true;
+		WatermarkExpiry = false;
+		GetKey = nil;
+		Validate = nil;
+	}, propertyTable or {})
+
+	ZB7.Auth.Enabled = true
+	ZB7.Auth.Validated = false
+	ZB7.Auth.Token = nil
+	ZB7.Auth.ExpiresAt = nil
+	ZB7.Auth.ShowExpiry = Opts.ShowExpiry == true
+	ZB7.Auth.WatermarkExpiry = Opts.WatermarkExpiry == true
+	ZB7.Auth.Options = Opts
+	return Opts
+end
+
+local function AuthRememberPath()
+	local Opts = ZB7.Auth and ZB7.Auth.Options
+	local Name = (Opts and Opts.RememberFile) or "auth_key.txt"
+	return ZB7.Folder .. "/" .. Name
+end
+
+local function ReadRememberedKey()
+	if not HasFS() then
+		return nil
+	end
+	local Path = AuthRememberPath()
+	local Ok, Data = pcall(function()
+		if isfile and isfile(Path) then
+			return readfile(Path)
+		end
+		return nil
+	end)
+	if Ok and type(Data) == "string" and Data ~= "" then
+		return Data
+	end
+	return nil
+end
+
+local function WriteRememberedKey(Key, Remember)
+	if not HasFS() then
+		return
+	end
+	EnsureFolder()
+	local Path = AuthRememberPath()
+	if Remember and Key and Key ~= "" then
+		pcall(writefile, Path, Key)
+	else
+		pcall(function()
+			if isfile and isfile(Path) and delfile then
+				delfile(Path)
+			elseif writefile then
+				writefile(Path, "")
+			end
+		end)
+	end
+end
+
+local function RunValidate(Key, Finish)
+	local Opts = ZB7.Auth.Options
+	if not Opts or type(Opts.Validate) ~= "function" then
+		Finish(true, nil, nil)
+		return
+	end
+	local called = false
+	local function SafeFinish(Success, ExpiresAt, Err)
+		if called then return end
+		called = true
+		Finish(Success, ExpiresAt, Err)
+	end
+	local Ok, A, B, C = pcall(function()
+		return Opts.Validate(Key, SafeFinish)
+	end)
+	if not Ok then
+		SafeFinish(false, nil, tostring(A))
+		return
+	end
+	if A == true or A == false then
+		SafeFinish(A, B, C)
+	end
+end
+
+
+ZB7.SignOut = function()
+	if not ZB7.Auth or not ZB7.Auth.Enabled then
+		return
+	end
+	WriteRememberedKey(nil, false)
+	ZB7.Auth.Validated = false
+	ZB7.Auth.Token = nil
+	ZB7.Auth.ExpiresAt = nil
+	for _, Win in ZB7.Windows do
+		if Win.Canvas then
+			local Footer = Win.Canvas:FindFirstChild("Footer")
+			if Footer then
+				local Exp = Footer:FindFirstChild("KeyExpiry")
+				if Exp then Exp:Destroy() end
+			end
+			if ZB7._MountKeySystem then
+				ZB7._MountKeySystem(Win)
+			end
+		end
+	end
+	ZB7.Notify({ Title = "Key system"; Content = "Signed out"; Type = "Info"; Duration = 2 })
+end
+
+ZB7._MountKeySystem = function(Window)
+	if not ZB7.Auth or not ZB7.Auth.Enabled or ZB7.Auth.Validated then
+		return
+	end
+	local Canvas = Window and Window.Canvas
+	if not Canvas then
+		return
+	end
+	local Opts = ZB7.Auth.Options or {}
+	local T = ZB7.Theme
+
+	local Hidden = {}
+	for _, Ch in ipairs(Canvas:GetChildren()) do
+		if Ch:IsA("GuiObject") and Ch.Name ~= "UIScale" then
+			Hidden[Ch] = Ch.Visible
+			Ch.Visible = false
+		end
+	end
+
+	task.defer(function()
+		local Camera = workspace.CurrentCamera
+		if Camera and Canvas.Parent then
+			local Viewport = Camera.ViewportSize
+			local Size = Canvas.AbsoluteSize
+			if Size.X <= 0 then Size = V2(658, 461) end
+			local GuiService = Services:GetService("GuiService")
+			local Inset = GuiService:GetGuiInset()
+			Canvas.Position = ClampToScreen(Canvas, UFO(
+				math.floor((Viewport.X - Size.X) * 0.5),
+				math.floor((Viewport.Y - Inset.Y - Size.Y) * 0.5)
+			))
+		end
+	end)
+
+	local Layer = Add("Frame", {
+		Parent = Canvas;
+		Name = "KeySystem";
+		Size = UFS(1, 1);
+		BackgroundColor3 = T.Background or RGB(9, 8, 8);
+		BorderSizePixel = 0;
+		ZIndex = 80;
+		Active = true;
+	})
+	Add("UICorner", { Parent = Layer; CornerRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = Layer; ApplyStrokeMode = ASM.Border; Color = T.Border or RGB(36, 37, 37); })
+	Add("UIShadow", { Parent = Layer; BlurRadius = UD(0, 20); Spread = UFO(5, 5); Transparency = 0.65; })
+	ZB7.ThemeLink(Layer, "BackgroundColor3", "Background")
+	BindDrag(Canvas, Layer, true)
+
+	local Hair = Add("Frame", {
+		Parent = Layer;
+		Size = UD2(1, 0, 0, 1);
+		BackgroundColor3 = RGB(255, 255, 255);
+		BackgroundTransparency = 0.93;
+		BorderSizePixel = 0;
+		ZIndex = 81;
+	})
+
+	local AccentGlow = Add("ImageLabel", {
+		Parent = Layer;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UFS(0.5, 0.42);
+		Size = UFO(480, 360);
+		BackgroundTransparency = 1;
+		Image = "rbxassetid://8992230677";
+		ImageColor3 = T.Accent;
+		ImageTransparency = 0.9;
+		ZIndex = 80;
+	})
+	ZB7.ThemeLink(AccentGlow, "ImageColor3", "Accent")
+
+	local SideGlow = Add("ImageLabel", {
+		Parent = Layer;
+		AnchorPoint = V2(0, 1);
+		Position = UD2(0, -20, 1, 20);
+		Size = UFO(220, 180);
+		BackgroundTransparency = 1;
+		Image = "rbxassetid://8992230677";
+		ImageColor3 = T.AccentDark or T.Accent;
+		ImageTransparency = 0.92;
+		ZIndex = 80;
+	})
+
+	local Form = Add("Frame", {
+		Parent = Layer;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UFS(0.5, 0.5);
+		Size = UFO(300, 0);
+		AutomaticSize = AS.Y;
+		BackgroundTransparency = 1;
+		ZIndex = 81;
+	})
+
+	Add("TextLabel", {
+		Parent = Form;
+		BackgroundTransparency = 1;
+		Size = UD2(1, 0, 0, 28);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		Text = Opts.Title or "Login";
+		TextColor3 = T.Text or RGB(255, 255, 255);
+		TextSize = 22;
+		ZIndex = 82;
+	})
+
+	local Under = Add("Frame", {
+		Parent = Form;
+		AnchorPoint = V2(0.5, 0);
+		Position = UD2(0.5, 0, 0, 32);
+		Size = UFO(56, 2);
+		BackgroundColor3 = T.Accent;
+		BorderSizePixel = 0;
+		ZIndex = 82;
+	})
+	ZB7.ThemeLink(Under, "BackgroundColor3", "Accent")
+
+	local KeyWrap = Add("Frame", {
+		Parent = Form;
+		Position = UFO(0, 52);
+		Size = UD2(1, 0, 0, 42);
+		BackgroundColor3 = T.Surface or RGB(15, 14, 15);
+		BorderSizePixel = 0;
+		ZIndex = 82;
+	})
+	Add("UICorner", { Parent = KeyWrap; CornerRadius = UD(0, 6); })
+	Add("UIStroke", { Parent = KeyWrap; ApplyStrokeMode = ASM.Border; Color = T.Border or RGB(36, 37, 37); })
+	ZB7.ThemeLink(KeyWrap, "BackgroundColor3", "Surface")
+	local KeyIcon = Add("ImageLabel", {
+		Parent = KeyWrap;
+		AnchorPoint = V2(0, 0.5);
+		Position = UD2(0, 12, 0.5, 0);
+		Size = UFO(14, 14);
+		BackgroundTransparency = 1;
+		ImageColor3 = RGB(140, 144, 155);
+		ZIndex = 83;
+	})
+	pcall(function() KeyIcon.Image = ResolveIcon("key-round") end)
+	local KeyBox = Add("TextBox", {
+		Parent = KeyWrap;
+		Position = UFO(36, 0);
+		Size = UD2(1, -48, 1, 0);
+		BackgroundTransparency = 1;
+		PlaceholderText = Opts.Placeholder or "License key";
+		PlaceholderColor3 = RGB(120, 124, 135);
+		Text = "";
+		TextColor3 = T.Text;
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		TextSize = 13;
+		TextXAlignment = TXA.Left;
+		ClearTextOnFocus = false;
+		ZIndex = 83;
+	})
+
+	local SignIn = Add("TextButton", {
+		Parent = Form;
+		Position = UFO(0, 106);
+		Size = UD2(1, 0, 0, 42);
+		BackgroundColor3 = RGB(255, 255, 255);
+		AutoButtonColor = false;
+		Text = Opts.ButtonText or "Sign in";
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		TextSize = 14;
+		TextColor3 = RGB(0, 0, 0);
+		BorderSizePixel = 0;
+		ZIndex = 82;
+	})
+	Add("UICorner", { Parent = SignIn; CornerRadius = UD(0, 6); })
+	local SignGrad = Add("UIGradient", {
+		Parent = SignIn;
+		Color = CS{ CSK(0, T.AccentDark or RGB(78, 88, 129)), CSK(1, T.Accent or RGB(138, 156, 229)) };
+		Rotation = -70;
+	})
+	ZB7.ThemeLink(SignGrad, "Gradient", "AccentDark", "Accent")
+
+	local RememberOn = Opts.Remember ~= false
+	local RememberRow = Add("Frame", {
+		Parent = Form;
+		Position = UFO(0, 158);
+		Size = UD2(1, 0, 0, 20);
+		BackgroundTransparency = 1;
+		ZIndex = 82;
+	})
+	local RememberBtn = Add("TextButton", {
+		Parent = RememberRow;
+		Size = UFO(18, 18);
+		BackgroundColor3 = T.Surface or RGB(15, 14, 15);
+		Text = "";
+		AutoButtonColor = false;
+		BorderSizePixel = 0;
+		ZIndex = 83;
+	})
+	Add("UICorner", { Parent = RememberBtn; CornerRadius = UD(0, 4); })
+	local RemStroke = Add("UIStroke", { Parent = RememberBtn; Color = T.Border or RGB(36, 37, 37); Thickness = 1; })
+	local Check = Add("TextLabel", {
+		Parent = RememberBtn;
+		Size = UFS(1, 1);
+		BackgroundTransparency = 1;
+		Text = "✓";
+		TextColor3 = T.Accent;
+		TextSize = 13;
+		Font = Enum.Font.GothamBold;
+		TextTransparency = RememberOn and 0 or 1;
+		ZIndex = 84;
+	})
+	if RememberOn then
+		RememberBtn.BackgroundColor3 = T.Accent
+		Check.TextColor3 = RGB(255, 255, 255)
+		RemStroke.Transparency = 1
+	end
+	Add("TextLabel", {
+		Parent = RememberRow;
+		Position = UFO(22, 0);
+		Size = UD2(1, -22, 1, 0);
+		BackgroundTransparency = 1;
+		Text = "Remember me";
+		TextColor3 = RGB(160, 160, 165);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		TextSize = 12;
+		TextXAlignment = TXA.Left;
+		ZIndex = 83;
+	})
+	RememberBtn.Activated:Connect(function()
+		RememberOn = not RememberOn
+		Tween(RememberBtn, { BackgroundColor3 = RememberOn and ZB7.Theme.Accent or ZB7.Theme.Surface }, 0.12)
+		Tween(Check, { TextTransparency = RememberOn and 0 or 1; TextColor3 = RememberOn and RGB(255, 255, 255) or ZB7.Theme.Accent }, 0.12)
+		Tween(RemStroke, { Transparency = RememberOn and 1 or 0 }, 0.12)
+	end)
+
+	local Error = Add("TextLabel", {
+		Parent = Form;
+		Position = UFO(0, 198);
+		Size = UD2(1, 0, 0, 16);
+		BackgroundTransparency = 1;
+		Text = "";
+		TextColor3 = RGB(240, 120, 120);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		TextSize = 12;
+		ZIndex = 82;
+	})
+
+	local NoteY = 178
+	if type(Opts.GetKey) == "string" and Opts.GetKey ~= "" then
+		local GetBtn = Add("TextButton", {
+			Parent = Form;
+			Position = UFO(0, NoteY);
+			Size = UD2(1, 0, 0, 16);
+			BackgroundTransparency = 1;
+			Text = "Get a key";
+			TextColor3 = T.Accent;
+			FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+			TextSize = 12;
+			AutoButtonColor = false;
+			ZIndex = 82;
+		})
+		GetBtn.Activated:Connect(function()
+			pcall(function()
+				if setclipboard then
+					setclipboard(Opts.GetKey)
+					ZB7.Notify({ Title = "Key system"; Content = "Link copied"; Type = "Info"; Duration = 2 })
 				end
 			end)
 		end)
-		ob.Activated:Connect(function() if not moved then W:Toggle() end end)
 	end
 
-	-- lifecycle ------------------------------------------------------------------------------------------------------------------------
-	function W:Unload()
-		closePopup()
-		for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-		table.clear(conns)
-		table.clear(keybinds)
-		binder = nil
-		gui:Destroy()
-		hud:Destroy()
-		for i, w in ipairs(library.Windows) do if w == W then table.remove(library.Windows, i) break end end
-	end
-	W.Gui, W.Frame = gui, win
-	table.insert(library.Windows, W)
+	local Loading = Add("Frame", {
+		Parent = Canvas;
+		Name = "AuthLoading";
+		Size = UFS(1, 1);
+		BackgroundColor3 = T.Background or RGB(9, 8, 8);
+		BorderSizePixel = 0;
+		Visible = false;
+		ZIndex = 90;
+	})
+	Add("UICorner", { Parent = Loading; CornerRadius = UD(0, 5); })
+	Add("UIStroke", { Parent = Loading; ApplyStrokeMode = ASM.Border; Color = T.Border or RGB(36, 37, 37); })
+	Add("UIShadow", { Parent = Loading; BlurRadius = UD(0, 20); Spread = UFO(5, 5); Transparency = 0.65; })
+	ZB7.ThemeLink(Loading, "BackgroundColor3", "Background")
+	local Spin = Add("ImageLabel", {
+		Parent = Loading;
+		AnchorPoint = V2(0.5, 0.5);
+		Position = UD2(0.5, 0, 0.48, 0);
+		Size = UFO(40, 40);
+		BackgroundTransparency = 1;
+		Image = "rbxassetid://4965945816";
+		ImageColor3 = T.Accent;
+		ZIndex = 91;
+	})
+	ZB7.ThemeLink(Spin, "ImageColor3", "Accent")
+	Add("TextLabel", {
+		Parent = Loading;
+		AnchorPoint = V2(0.5, 0);
+		Position = UD2(0.5, 0, 0.48, 28);
+		Size = UFO(160, 18);
+		BackgroundTransparency = 1;
+		Text = "Signing in...";
+		TextColor3 = RGB(160, 160, 165);
+		FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+		TextSize = 13;
+		ZIndex = 91;
+	})
+	local SpinConn = RunService.RenderStepped:Connect(function(dt)
+		if Loading.Visible then
+			Spin.Rotation = (Spin.Rotation + dt * 240) % 360
+		end
+	end)
 
-	if options.animation then
-		scale.Scale = 0.96
-		tween(scale, {Scale = 1}, 0.2, Enum.EasingStyle.Quint)
+	local function RevealMenu()
+		Layer:Destroy()
+		Loading:Destroy()
+		if SpinConn then SpinConn:Disconnect() end
+		for Ch, Vis in pairs(Hidden) do
+			if Ch and Ch.Parent then
+				Ch.Visible = Vis ~= false
+			end
+		end
+		if ZB7.Auth.ShowExpiry and ZB7.Auth.ExpiresAt and Window.Canvas then
+			local Footer = Window.Canvas:FindFirstChild("Footer")
+			if Footer then
+				local Exp = Footer:FindFirstChild("KeyExpiry")
+				if not Exp then
+					Exp = Add("TextLabel", {
+						Parent = Footer;
+						Name = "KeyExpiry";
+						AnchorPoint = V2(0.5, 0.5);
+						Position = UFS(0.5, 0.5);
+						AutomaticSize = AS.X;
+						Size = UFO(0, 13);
+						BackgroundTransparency = 1;
+						FontFace = FN("rbxassetid://12187365364", FW.SemiBold, FS.Normal);
+						TextColor3 = ZB7.Theme.Accent;
+						TextSize = 12;
+						TextTransparency = 0.15;
+					})
+					ZB7.ThemeLink(Exp, "TextColor3", "Accent")
+				end
+				local function Tick()
+					if not Exp or not Exp.Parent then return end
+					Exp.Text = "Key · " .. ZB7.FormatExpiry(ZB7.Auth.ExpiresAt)
+					if ZB7.Auth.ExpiresAt and os.time() >= ZB7.Auth.ExpiresAt then
+						ZB7.Auth.Validated = false
+						ZB7.Auth.Token = nil
+						ZB7.Notify({ Title = "Key system"; Content = "License expired"; Type = "Error" })
+						pcall(function() ZB7.Unload() end)
+					end
+				end
+				Tick()
+				task.spawn(function()
+					while Exp and Exp.Parent and ZB7.Auth and ZB7.Auth.Validated do
+						Tick()
+						task.wait(30)
+					end
+				end)
+			end
+		end
+		if ZB7.Auth.WatermarkExpiry and ZB7.SetWatermark then
+			local Base = ZB7.Watermark.BaseText or ZB7.Watermark.Text or "zb7"
+			ZB7.SetWatermark(Base, ZB7.Watermark.Enabled)
+		end
+		ZB7.Notify({ Title = "Key system"; Content = "Welcome back"; Type = "Success"; Duration = 2.5 })
 	end
-	return W, win
+
+	local Busy = false
+	local function Attempt(Key)
+		if Busy then return end
+		Key = tostring(Key or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if Key == "" then
+			Error.Text = "Enter a license key."
+			return
+		end
+		Busy = true
+		Error.Text = ""
+		Layer.Visible = false
+		Loading.Visible = true
+
+		local finished = false
+		local function Finish(Success, ExpiresAt, Err)
+			if finished then return end
+			finished = true
+			if Success then
+				ZB7.Auth.Validated = true
+				ZB7.Auth.Token = tostring(os.clock()) .. tostring(math.random(100000, 999999))
+				ZB7.Auth.ExpiresAt = (type(ExpiresAt) == "number" and ExpiresAt) or nil
+				WriteRememberedKey(Key, RememberOn)
+				task.delay(0.55, RevealMenu)
+			else
+				Loading.Visible = false
+				Layer.Visible = true
+				Error.Text = Err or "Invalid key."
+				Busy = false
+			end
+		end
+
+		task.spawn(function()
+			RunValidate(Key, Finish)
+		end)
+	end
+
+	SignIn.Activated:Connect(function()
+		Attempt(KeyBox.Text)
+	end)
+	KeyBox.FocusLost:Connect(function(Enter)
+		if Enter then Attempt(KeyBox.Text) end
+	end)
+
+	local Saved = ReadRememberedKey()
+	if Saved then
+		KeyBox.Text = Saved
+		task.defer(function() Attempt(Saved) end)
+	end
 end
 
-function library:Unload()
-	for i = #library.Windows, 1, -1 do library.Windows[i]:Unload() end
-end
 
-return library
+return ZB7
