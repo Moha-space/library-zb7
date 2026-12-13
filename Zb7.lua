@@ -140,7 +140,7 @@ do
 	pcall(function() table.insert(parents, game:GetService("CoreGui")) end)
 	pcall(function() if gethui then table.insert(parents, gethui()) end end)
 	for _, p in ipairs(parents) do
-		for _, n in ipairs({"imgui", "imgui_mobile", "imgui_v2", "imgui_v2_mobile"}) do
+		for _, n in ipairs({"imgui", "imgui_mobile", "imgui_v2", "imgui_v2_mobile", "imgui_v2_hud"}) do
 			local o = p:FindFirstChild(n)
 			if o then o:Destroy() end
 		end
@@ -188,6 +188,9 @@ function library:AddWindow(title, options)
 	-- root ----------------------------------------------------------------
 	local gui = new("ScreenGui", {Name = "imgui_v2", ResetOnSpawn = false, DisplayOrder = 100,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, guiParent())
+	-- second gui that stays enabled while the window is hidden: toasts, tooltip, mobile open button
+	local hud = new("ScreenGui", {Name = "imgui_v2_hud", ResetOnSpawn = false, DisplayOrder = 101,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, gui.Parent)
 	local function vp()
 		local s = gui.AbsoluteSize
 		if s.X < 10 then
@@ -301,16 +304,35 @@ function library:AddWindow(title, options)
 	end)
 
 	local statsFrame = new("Frame", {Name = "Stats", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X,
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -80, 0.5, 0), Size = UDim2.fromOffset(0, 20),
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -84, 0.5, 0), Size = UDim2.fromOffset(0, 20),
 		Visible = options.stats ~= false}, bar)
 	new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
 		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, statsFrame)
-	local fpsDot = new("Frame", {BackgroundColor3 = T.good, BorderSizePixel = 0, Size = UDim2.fromOffset(5, 5), LayoutOrder = 1}, statsFrame)
-	local fpsTxt = label(statsFrame, {Text = "--", Font = T.mono, TextSize = 11, TextColor3 = T.sub,
-		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 2})
-	local pingDot = new("Frame", {BackgroundColor3 = T.good, BorderSizePixel = 0, Size = UDim2.fromOffset(5, 5), LayoutOrder = 3}, statsFrame)
+
+	-- wifi glyph: dot + three arcs (half circles), lit by ping quality
+	local wifi = new("Frame", {Name = "Wifi", BackgroundTransparency = 1, ClipsDescendants = true,
+		Size = UDim2.fromOffset(20, 13), LayoutOrder = 1}, statsFrame)
+	local arcs = {}
+	for i, d in ipairs({6, 11, 16}) do
+		local c = new("Frame", {BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(d, d)}, wifi)
+		new("UICorner", {CornerRadius = UDim.new(1, 0)}, c)
+		arcs[i] = stroke(c, T.off, 1.5)
+	end
+	local wifiDot = new("Frame", {BackgroundColor3 = T.off, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(3, 3)}, wifi)
+	new("UICorner", {CornerRadius = UDim.new(1, 0)}, wifiDot)
 	local pingTxt = label(statsFrame, {Text = "--", Font = T.mono, TextSize = 11, TextColor3 = T.sub,
+		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 2})
+	new("Frame", {BackgroundColor3 = T.stroke2, BorderSizePixel = 0, Size = UDim2.fromOffset(1, 10), LayoutOrder = 3}, statsFrame)
+	local fpsTxt = label(statsFrame, {Text = "--", Font = T.mono, TextSize = 11, TextColor3 = T.sub,
 		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 4})
+	label(statsFrame, {Text = "FPS", Font = T.bold, TextSize = 9, TextColor3 = T.dim,
+		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), LayoutOrder = 5})
+	local function setWifi(level, color)
+		for i = 1, 3 do arcs[i].Color = i <= level and color or T.off end
+		wifiDot.BackgroundColor3 = color
+	end
 	do
 		local accT, frames = 0, 0
 		connect(RS.Heartbeat, function(dt)
@@ -321,11 +343,11 @@ function library:AddWindow(title, options)
 				local fps = math.floor(frames / accT + 0.5)
 				accT, frames = 0, 0
 				fpsTxt.Text = tostring(fps)
-				fpsDot.BackgroundColor3 = fps >= 55 and T.good or (fps >= 30 and T.warn or T.bad)
+				fpsTxt.TextColor3 = fps >= 55 and T.text or (fps >= 30 and T.warn or T.bad)
 				local ok, ping = pcall(function() return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue() end)
 				ping = ok and math.floor(ping + 0.5) or 0
 				pingTxt.Text = ping .. "ms"
-				pingDot.BackgroundColor3 = ping < 90 and T.good or (ping < 170 and T.warn or T.bad)
+				if ping < 90 then setWifi(3, T.good) elseif ping < 170 then setWifi(2, T.warn) else setWifi(1, T.bad) end
 			end
 		end)
 	end
@@ -387,19 +409,37 @@ function library:AddWindow(title, options)
 		end)
 	end)
 
-	local minimized, fullH = false, 0
-	minBtn.Activated:Connect(function()
-		if minimized then
-			tween(win, {Size = UDim2.fromOffset(win.Size.X.Offset, fullH)}, 0.18, Enum.EasingStyle.Quint)
-		else
-			fullH = win.Size.Y.Offset
-			tween(win, {Size = UDim2.fromOffset(win.Size.X.Offset, 36)}, 0.18, Enum.EasingStyle.Quint)
-		end
-		minimized = not minimized
-		resizer.Visible = not minimized and options.can_resize ~= false
-	end)
-
 	local closePopup
+	local tipFrame
+	local minimized, fullH, minTween = false, 0, nil
+	local function setBody(v)
+		sidebar.Visible = v
+		content.Visible = v
+		if footer then footer.Visible = v end
+	end
+	function W:Minimize(state)
+		if state == nil then state = not minimized end
+		if state == minimized then return end
+		minimized = state
+		if closePopup then closePopup() end
+		if minTween then minTween:Cancel() end
+		local w = win.Size.X.Offset
+		if state then
+			fullH = win.Size.Y.Offset
+			resizer.Visible = false
+			local tw = tween(win, {Size = UDim2.fromOffset(w, 36)}, 0.16, Enum.EasingStyle.Quint)
+			minTween = tw
+			tw.Completed:Connect(function(s)
+				if minimized and s == Enum.PlaybackState.Completed then setBody(false) end
+			end)
+		else
+			setBody(true)
+			resizer.Visible = options.can_resize ~= false
+			minTween = tween(win, {Size = UDim2.fromOffset(w, math.max(fullH, options.min_size.Y))}, 0.18, Enum.EasingStyle.Quint)
+		end
+	end
+	minBtn.Activated:Connect(function() W:Minimize() end)
+
 	function W:Toggle(state)
 		if state == nil then state = not gui.Enabled end
 		if state and options.animation and not gui.Enabled then
@@ -409,9 +449,17 @@ function library:AddWindow(title, options)
 		else
 			gui.Enabled = state
 		end
-		if not state and closePopup then closePopup() end
+		if not state then
+			if closePopup then closePopup() end
+			tipFrame.Visible = false
+		end
 	end
-	closeBtn.Activated:Connect(function() W:Toggle(false) end)
+	closeBtn.Activated:Connect(function()
+		W:Toggle(false)
+		if not (UIS.TouchEnabled and options.mobile_button) then
+			W:Notify("Hidden", keyName(W.ToggleKey) .. " brings it back", 3)
+		end
+	end)
 
 	local function respond()
 		local w = win.AbsoluteSize.X / scale.Scale
@@ -456,8 +504,8 @@ function library:AddWindow(title, options)
 	end
 
 	-- tooltip ----------------------------------------------------------------------
-	local tipFrame = new("Frame", {Name = "Tooltip", BackgroundColor3 = Color3.fromRGB(7, 8, 10), BorderSizePixel = 0,
-		AutomaticSize = Enum.AutomaticSize.XY, Visible = false, ZIndex = 200}, gui)
+	tipFrame = new("Frame", {Name = "Tooltip", BackgroundColor3 = Color3.fromRGB(7, 8, 10), BorderSizePixel = 0,
+		AutomaticSize = Enum.AutomaticSize.XY, Visible = false, ZIndex = 200}, hud)
 	stroke(tipFrame, T.stroke2)
 	pad(tipFrame, 8, 5, 8, 5)
 	local tipLbl = label(tipFrame, {Font = T.ui, TextSize = 12, TextColor3 = T.sub, AutomaticSize = Enum.AutomaticSize.XY,
@@ -475,7 +523,7 @@ function library:AddWindow(title, options)
 
 	-- notifications ------------------------------------------------------------------
 	local toasts = new("Frame", {Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(240, 500), ZIndex = 100}, gui)
+		Position = UDim2.new(1, -20, 1, -20), Size = UDim2.fromOffset(240, 500), ZIndex = 100}, hud)
 	new("UIListLayout", {VerticalAlignment = Enum.VerticalAlignment.Bottom, HorizontalAlignment = Enum.HorizontalAlignment.Right,
 		Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, toasts)
 	local toastN = 0
@@ -1547,7 +1595,7 @@ function library:AddWindow(title, options)
 	-- mobile open button ---------------------------------------------------------------------------------------------------------
 	if options.mobile_button and (UIS.TouchEnabled or options.mobile_button == "always") then
 		local ob = new("TextButton", {Name = "Open", Text = "", AutoButtonColor = false, BackgroundColor3 = T.bar, BorderSizePixel = 0,
-			Position = UDim2.new(0, 16, 0.5, -22), Size = UDim2.fromOffset(44, 44), ZIndex = 20}, gui)
+			Position = UDim2.new(0, 16, 0.5, -22), Size = UDim2.fromOffset(44, 44), ZIndex = 20}, hud)
 		stroke(ob, T.stroke2)
 		local m = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 16), ZIndex = 21}, ob)
@@ -1560,7 +1608,11 @@ function library:AddWindow(title, options)
 			beginDrag(input, function(p)
 				local d = p - si
 				if d.Magnitude > 6 then moved = true end
-				if moved then ob.Position = UDim2.new(0, sp.X.Offset + d.X, 0, sp.Y.Offset + d.Y + vp().Y / 2) end
+				if moved then
+					local s = vp()
+					ob.Position = UDim2.new(0, math.clamp(sp.X.Offset + d.X, 0, s.X - 44), 0,
+						math.clamp(sp.Y.Offset + d.Y + s.Y / 2, 0, s.Y - 44))
+				end
 			end)
 		end)
 		ob.Activated:Connect(function() if not moved then W:Toggle() end end)
@@ -1574,6 +1626,7 @@ function library:AddWindow(title, options)
 		table.clear(keybinds)
 		binder = nil
 		gui:Destroy()
+		hud:Destroy()
 		for i, w in ipairs(library.Windows) do if w == W then table.remove(library.Windows, i) break end end
 	end
 	W.Gui, W.Frame = gui, win
